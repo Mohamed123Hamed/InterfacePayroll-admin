@@ -47,6 +47,16 @@ export interface EmployeeSummary {
   averageBaseSalary: number;
 }
 
+export interface AuditLog {
+  id: string;
+  entityName: string;
+  entityId: string;
+  action: 'Created' | 'Updated' | 'Deleted' | string;
+  performedBy: string;
+  details: string;
+  timestampUtc: string;
+}
+
 export interface PagedResult<T> {
   items: T[];
   page: number;

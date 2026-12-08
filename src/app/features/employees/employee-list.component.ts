@@ -254,6 +254,23 @@ type SortField = 'fullName' | 'hireDate' | 'baseMonthlySalary';
                         @if (openActionRowId() === emp.id) {
                           <div class="action-dropdown-menu">
                             <a
+                              [routerLink]="['/employees', emp.id]"
+                              class="action-menu-item"
+                              (click)="openActionRowId.set(null)"
+                            >
+                              <i class="bi bi-person-vcard text-light"></i>
+                              <span>Details</span>
+                            </a>
+                            <a
+                              [routerLink]="['/employees', emp.id]"
+                              [queryParams]="{ tab: 'audit' }"
+                              class="action-menu-item"
+                              (click)="openActionRowId.set(null)"
+                            >
+                              <i class="bi bi-clock-history text-warning"></i>
+                              <span>Audit Log</span>
+                            </a>
+                            <a
                               [routerLink]="['/employees', emp.id, 'payslip']"
                               class="action-menu-item"
                               (click)="openActionRowId.set(null)"

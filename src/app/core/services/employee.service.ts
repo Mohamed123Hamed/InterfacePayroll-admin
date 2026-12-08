@@ -3,6 +3,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
+  AuditLog,
   Employee,
   EmployeeQuery,
   EmployeeSummary,
@@ -61,5 +62,9 @@ export class EmployeeService {
   getPayslip(employeeId: string, month: string): Observable<Payslip> {
     const params = new HttpParams().set('month', month);
     return this.http.get<Payslip>(`${this.baseUrl}/${employeeId}/payslip`, { params });
+  }
+
+  getAuditLogs(employeeId: string): Observable<AuditLog[]> {
+    return this.http.get<AuditLog[]>(`${this.baseUrl}/${employeeId}/audit-logs`);
   }
 }
