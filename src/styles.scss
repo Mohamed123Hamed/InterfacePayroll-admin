@@ -51,6 +51,12 @@ body {
   border-radius: 0.75rem;
 }
 
+.form-select {
+  appearance: none;
+  -webkit-appearance: none;
+  white-space: nowrap;
+}
+
 @media print {
   .no-print,
   nav {

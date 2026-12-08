@@ -121,11 +121,11 @@ import { ErrorAlertComponent } from '../../shared/error-alert/error-alert.compon
                         {{ emp.status }}
                       </span>
                     </td>
-                    <td class="text-end">
-                      <div class="btn-group btn-group-sm">
+                    <td class="text-end text-nowrap">
+                      <div class="btn-group btn-group-sm flex-nowrap">
                         <a
                           [routerLink]="['/employees', emp.id, 'payslip']"
-                          class="btn btn-outline-primary"
+                          class="btn btn-outline-primary text-nowrap"
                           title="View Payslip"
                         >
                           <i class="bi bi-receipt me-1"></i>Payslip
