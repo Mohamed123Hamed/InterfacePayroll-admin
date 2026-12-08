@@ -1,0 +1,68 @@
+@use 'bootstrap/scss/bootstrap';
+@import 'bootstrap-icons/font/bootstrap-icons.css';
+
+:root {
+  --brand-navy: #0f2942;
+  --brand-accent: #1d6fa5;
+  --surface-bg: #f4f7fb;
+}
+
+body {
+  background-color: var(--surface-bg);
+  color: #1e293b;
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+}
+
+.bg-navy {
+  background-color: var(--brand-navy) !important;
+}
+
+.brand-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.login-wrapper {
+  background: linear-gradient(135deg, #0f2942 0%, #1d4e78 100%);
+}
+
+.login-card {
+  max-width: 440px;
+  border-radius: 1rem;
+}
+
+.login-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 14px;
+  background-color: #e8f1fa;
+  color: var(--brand-navy);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.card {
+  border-radius: 0.75rem;
+}
+
+@media print {
+  .no-print,
+  nav {
+    display: none !important;
+  }
+
+  body {
+    background: #fff !important;
+  }
+
+  .payslip-sheet {
+    box-shadow: none !important;
+    border: 1px solid #dee2e6 !important;
+  }
+}

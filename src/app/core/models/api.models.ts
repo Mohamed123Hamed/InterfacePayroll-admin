@@ -1,0 +1,108 @@
+export type EmployeeStatus = 'Active' | 'Inactive';
+export type UserRole = 'HR' | 'Employee';
+
+export interface Employee {
+  id: string;
+  fullName: string;
+  email: string;
+  jobTitle: string;
+  department: string;
+  hireDate: string; // YYYY-MM-DD
+  baseMonthlySalary: number;
+  transportAllowance: number;
+  housingAllowance: number;
+  otherDeductions: number;
+  status: EmployeeStatus;
+  createdAtUtc: string;
+  updatedAtUtc?: string | null;
+}
+
+export interface SaveEmployeeRequest {
+  fullName: string;
+  email: string;
+  jobTitle: string;
+  department: string;
+  hireDate: string;
+  baseMonthlySalary: number;
+  status: EmployeeStatus;
+  transportAllowance: number;
+  housingAllowance: number;
+  otherDeductions: number;
+}
+
+export interface EmployeeQuery {
+  page: number;
+  pageSize: number;
+  search?: string;
+  department?: string;
+  status?: EmployeeStatus | '';
+}
+
+export interface PagedResult<T> {
+  items: T[];
+  page: number;
+  pageSize: number;
+  totalCount: number;
+  totalPages: number;
+  hasPreviousPage: boolean;
+  hasNextPage: boolean;
+}
+
+export interface TaxBracketBreakdown {
+  minAmount: number;
+  maxAmount: number | null;
+  rate: number;
+  taxableAmount: number;
+  taxAmount: number;
+}
+
+export interface Payslip {
+  employeeId: string;
+  employeeName: string;
+  department: string;
+  jobTitle: string;
+  month: string;
+  baseSalary: number;
+  transportAllowance: number;
+  housingAllowance: number;
+  totalAllowances: number;
+  grossSalary: number;
+  taxBreakdown: TaxBracketBreakdown[];
+  incomeTax: number;
+  socialInsuranceRate: number;
+  socialInsuranceCap: number | null;
+  socialInsurance: number;
+  otherDeductions: number;
+  totalDeductions: number;
+  netSalary: number;
+  roundingRule: string;
+}
+
+export interface LoginRequest {
+  email: string;
+  password: string;
+}
+
+export interface AuthResponse {
+  accessToken: string;
+  expiresInMinutes: number;
+  email: string;
+  fullName: string;
+  role: UserRole;
+  employeeId?: string | null;
+}
+
+export interface ProblemDetails {
+  title?: string;
+  detail?: string;
+  status?: number;
+  code?: string;
+  errors?: Record<string, string[]>;
+}
+
+export interface ParsedApiError {
+  title: string;
+  detail: string;
+  fieldErrors: string[];
+  status?: number;
+}
