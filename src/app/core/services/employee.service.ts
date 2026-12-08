@@ -31,6 +31,18 @@ export class EmployeeService {
     if (query.status) {
       params = params.set('status', query.status);
     }
+    if (query.minSalary !== null && query.minSalary !== undefined) {
+      params = params.set('minSalary', query.minSalary);
+    }
+    if (query.maxSalary !== null && query.maxSalary !== undefined) {
+      params = params.set('maxSalary', query.maxSalary);
+    }
+    if (query.sortBy) {
+      params = params.set('sortBy', query.sortBy);
+    }
+    if (query.sortDir) {
+      params = params.set('sortDir', query.sortDir);
+    }
 
     return this.http.get<PagedResult<Employee>>(this.baseUrl, { params });
   }

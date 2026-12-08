@@ -38,6 +38,10 @@ export interface EmployeeQuery {
   search?: string;
   department?: string;
   status?: EmployeeStatus | '';
+  minSalary?: number | null;
+  maxSalary?: number | null;
+  sortBy?: string;
+  sortDir?: 'asc' | 'desc';
 }
 
 export interface EmployeeSummary {

@@ -1,7 +1,9 @@
-import { Component, HostListener, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, HostListener, OnInit, inject, signal } from '@angular/core';
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { Subject, debounceTime, distinctUntilChanged } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { EmployeeService } from '../../core/services/employee.service';
 import { ToastService } from '../../core/services/toast.service';
 import { parseApiError } from '../../core/services/api-error.util';
@@ -118,8 +120,9 @@ type SortField = 'fullName' | 'hireDate' | 'baseMonthlySalary';
             <input
               type="text"
               class="form-control"
-              placeholder="Search by name, email, or job title..."
+              placeholder="Search by code, name, email, or job title..."
               [(ngModel)]="search"
+              (ngModelChange)="onSearchInput($event)"
               (keyup.enter)="applyFilters()"
             />
             <button type="button" class="btn btn-primary px-3" title="Search" (click)="applyFilters()">
@@ -143,7 +146,7 @@ type SortField = 'fullName' | 'hireDate' | 'baseMonthlySalary';
 
         @if (showFilters()) {
           <div class="row g-3 mt-2 pt-3 border-top" style="border-color: var(--border-subtle) !important;">
-            <div class="col-md-4">
+            <div class="col-md-3">
               <label class="form-label small">Department</label>
               <select class="form-select" [(ngModel)]="department" (change)="applyFilters()">
                 <option value="">All Departments</option>
@@ -153,7 +156,7 @@ type SortField = 'fullName' | 'hireDate' | 'baseMonthlySalary';
               </select>
             </div>
 
-            <div class="col-md-4">
+            <div class="col-md-2">
               <label class="form-label small">Status</label>
               <select class="form-select" [(ngModel)]="status" (change)="applyFilters()">
                 <option value="">All Statuses</option>
@@ -162,14 +165,80 @@ type SortField = 'fullName' | 'hireDate' | 'baseMonthlySalary';
               </select>
             </div>
 
-            <div class="col-md-4 d-flex align-items-end gap-2">
+            <div class="col-md-2">
+              <label class="form-label small">Min Salary ($)</label>
+              <input
+                type="number"
+                min="0"
+                class="form-control"
+                placeholder="e.g. 5000"
+                [(ngModel)]="minSalary"
+                (keyup.enter)="applyFilters()"
+              />
+            </div>
+
+            <div class="col-md-2">
+              <label class="form-label small">Max Salary ($)</label>
+              <input
+                type="number"
+                min="0"
+                class="form-control"
+                placeholder="e.g. 25000"
+                [(ngModel)]="maxSalary"
+                (keyup.enter)="applyFilters()"
+              />
+            </div>
+
+            <div class="col-md-3 d-flex align-items-end gap-2">
               <button type="button" class="btn btn-primary flex-grow-1" (click)="applyFilters()">
-                Apply Filters
+                Apply
               </button>
               <button type="button" class="btn btn-dark-ghost px-3" title="Reset Filters" (click)="resetFilters()">
-                <i class="bi bi-arrow-counterclockwise me-1"></i>Reset
+                <i class="bi bi-arrow-counterclockwise"></i>
               </button>
             </div>
+          </div>
+        }
+
+        <!-- Active Filter Chips -->
+        @if (hasAnyFilter()) {
+          <div class="d-flex flex-wrap align-items-center gap-2 mt-3 pt-3 border-top" style="border-color: var(--border-subtle) !important;">
+            <span class="small" style="color: var(--text-muted);">Active filters:</span>
+
+            @if (search.trim()) {
+              <span class="status-pill pill-dept py-1 px-2">
+                Search: "{{ search.trim() }}"
+                <button type="button" class="btn-close btn-close-white ms-1" style="font-size: 0.55rem;" (click)="clearFilter('search')"></button>
+              </span>
+            }
+            @if (department) {
+              <span class="status-pill pill-dept py-1 px-2">
+                Dept: {{ department }}
+                <button type="button" class="btn-close btn-close-white ms-1" style="font-size: 0.55rem;" (click)="clearFilter('department')"></button>
+              </span>
+            }
+            @if (status) {
+              <span class="status-pill pill-active py-1 px-2">
+                Status: {{ status }}
+                <button type="button" class="btn-close btn-close-white ms-1" style="font-size: 0.55rem;" (click)="clearFilter('status')"></button>
+              </span>
+            }
+            @if (minSalary !== null) {
+              <span class="status-pill pill-dept py-1 px-2">
+                Min: {{ minSalary | currency: 'USD':'symbol':'1.0-0' }}
+                <button type="button" class="btn-close btn-close-white ms-1" style="font-size: 0.55rem;" (click)="clearFilter('minSalary')"></button>
+              </span>
+            }
+            @if (maxSalary !== null) {
+              <span class="status-pill pill-dept py-1 px-2">
+                Max: {{ maxSalary | currency: 'USD':'symbol':'1.0-0' }}
+                <button type="button" class="btn-close btn-close-white ms-1" style="font-size: 0.55rem;" (click)="clearFilter('maxSalary')"></button>
+              </span>
+            }
+
+            <button type="button" class="btn btn-link btn-sm text-decoration-none p-0 ms-1" style="color: #f87171;" (click)="resetFilters()">
+              Clear all
+            </button>
           </div>
         }
       </div>
@@ -203,7 +272,7 @@ type SortField = 'fullName' | 'hireDate' | 'baseMonthlySalary';
                     Loading employees...
                   </td>
                 </tr>
-              } @else if (sortedItems().length === 0) {
+              } @else if ((pagedResult()?.items?.length ?? 0) === 0) {
                 <tr>
                   <td colspan="7" class="text-center py-5" style="color: #94a3b8;">
                     <i class="bi bi-inbox fs-2 d-block mb-2 opacity-50"></i>
@@ -211,7 +280,7 @@ type SortField = 'fullName' | 'hireDate' | 'baseMonthlySalary';
                   </td>
                 </tr>
               } @else {
-                @for (emp of sortedItems(); track emp.id) {
+                @for (emp of pagedResult()?.items ?? []; track emp.id) {
                   <tr>
                     <td>
                       <div class="d-flex align-items-center gap-3">
@@ -363,6 +432,8 @@ type SortField = 'fullName' | 'hireDate' | 'baseMonthlySalary';
 export class EmployeeListComponent implements OnInit {
   private readonly employeeService = inject(EmployeeService);
   private readonly toast = inject(ToastService);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly searchSubject = new Subject<string>();
 
   readonly pagedResult = signal<PagedResult<Employee> | null>(null);
   readonly summary = signal<EmployeeSummary | null>(null);
@@ -374,47 +445,44 @@ export class EmployeeListComponent implements OnInit {
 
   readonly showFilters = signal(false);
   readonly openActionRowId = signal<string | null>(null);
-  readonly pageSizeMenuOpen = signal(false);
 
   readonly sortField = signal<SortField>('fullName');
   readonly sortDir = signal<'asc' | 'desc'>('asc');
-
-  readonly sortedItems = computed(() => {
-    const items = [...(this.pagedResult()?.items ?? [])];
-    const field = this.sortField();
-    const dir = this.sortDir() === 'asc' ? 1 : -1;
-
-    return items.sort((a, b) => {
-      if (field === 'baseMonthlySalary') {
-        return (a.baseMonthlySalary - b.baseMonthlySalary) * dir;
-      }
-      return a[field].localeCompare(b[field]) * dir;
-    });
-  });
 
   page = 1;
   pageSize = 5;
   search = '';
   department = '';
   status: EmployeeStatus | '' = '';
+  minSalary: number | null = null;
+  maxSalary: number | null = null;
 
   @HostListener('document:click')
   closeMenus(): void {
     this.openActionRowId.set(null);
-    this.pageSizeMenuOpen.set(false);
   }
 
   @HostListener('document:keydown.escape')
   onEscape(): void {
     this.openActionRowId.set(null);
-    this.pageSizeMenuOpen.set(false);
     this.employeeToDelete.set(null);
   }
 
   ngOnInit(): void {
+    this.searchSubject
+      .pipe(debounceTime(350), distinctUntilChanged(), takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        this.page = 1;
+        this.loadEmployees();
+      });
+
     this.loadSummary();
     this.loadDepartments();
     this.loadEmployees();
+  }
+
+  onSearchInput(value: string): void {
+    this.searchSubject.next(value.trim());
   }
 
   toggleSort(field: SortField): void {
@@ -424,6 +492,8 @@ export class EmployeeListComponent implements OnInit {
       this.sortField.set(field);
       this.sortDir.set('asc');
     }
+    this.page = 1;
+    this.loadEmployees();
   }
 
   sortIcon(field: SortField): string {
@@ -432,7 +502,6 @@ export class EmployeeListComponent implements OnInit {
   }
 
   toggleActionMenu(employeeId: string): void {
-    this.pageSizeMenuOpen.set(false);
     this.openActionRowId.update((current) => (current === employeeId ? null : employeeId));
   }
 
@@ -440,12 +509,22 @@ export class EmployeeListComponent implements OnInit {
     let count = 0;
     if (this.department) count++;
     if (this.status) count++;
+    if (this.minSalary !== null) count++;
+    if (this.maxSalary !== null) count++;
     return count;
   }
 
-  pageNumbers(totalPages: number): number[] {
-    const count = Math.max(1, totalPages);
-    return Array.from({ length: count }, (_, i) => i + 1);
+  hasAnyFilter(): boolean {
+    return Boolean(this.search.trim()) || this.activeFilterCount() > 0;
+  }
+
+  clearFilter(key: 'search' | 'department' | 'status' | 'minSalary' | 'maxSalary'): void {
+    if (key === 'search') this.search = '';
+    else if (key === 'department') this.department = '';
+    else if (key === 'status') this.status = '';
+    else if (key === 'minSalary') this.minSalary = null;
+    else if (key === 'maxSalary') this.maxSalary = null;
+    this.applyFilters();
   }
 
   getInitials(fullName: string): string {
@@ -465,6 +544,8 @@ export class EmployeeListComponent implements OnInit {
     this.search = '';
     this.department = '';
     this.status = '';
+    this.minSalary = null;
+    this.maxSalary = null;
     this.page = 1;
     this.loadEmployees();
   }
@@ -477,7 +558,6 @@ export class EmployeeListComponent implements OnInit {
   changePageSize(size: number): void {
     this.pageSize = size;
     this.page = 1;
-    this.pageSizeMenuOpen.set(false);
     this.loadEmployees();
   }
 
@@ -516,11 +596,12 @@ export class EmployeeListComponent implements OnInit {
   }
 
   exportCsv(): void {
-    const items = this.sortedItems();
+    const items = this.pagedResult()?.items ?? [];
     if (!items.length) return;
 
-    const header = ['Full Name', 'Email', 'Job Title', 'Department', 'Hire Date', 'Base Monthly Salary', 'Status'];
+    const header = ['Code', 'Full Name', 'Email', 'Job Title', 'Department', 'Hire Date', 'Base Monthly Salary', 'Status'];
     const rows = items.map((e) => [
+      `"${e.code}"`,
       `"${e.fullName.replace(/"/g, '""')}"`,
       `"${e.email}"`,
       `"${e.jobTitle.replace(/"/g, '""')}"`,
@@ -551,7 +632,11 @@ export class EmployeeListComponent implements OnInit {
         pageSize: this.pageSize,
         search: this.search,
         department: this.department,
-        status: this.status
+        status: this.status,
+        minSalary: this.minSalary,
+        maxSalary: this.maxSalary,
+        sortBy: this.sortField(),
+        sortDir: this.sortDir()
       })
       .subscribe({
         next: (result) => {
