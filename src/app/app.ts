@@ -1,6 +1,8 @@
-import { Component, ViewChild, inject } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
+import { Component, ViewChild, inject, signal } from '@angular/core';
+import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
+import { filter } from 'rxjs';
 import { AuthService } from './core/services/auth.service';
+import { ThemeService } from './core/services/theme.service';
 import { NavbarComponent } from './shared/navbar/navbar.component';
 import { ToastContainerComponent } from './shared/toast/toast-container.component';
 
@@ -24,17 +26,27 @@ import { ToastContainerComponent } from './shared/toast/toast-container.componen
               >
                 <i class="bi bi-list fs-5"></i>
               </button>
-              <div class="d-flex align-items-center gap-2 small" style="color: #94a3b8;">
+              <div class="d-flex align-items-center gap-2 small" style="color: var(--text-secondary);">
                 <i class="bi bi-house-door"></i>
                 <span>/</span>
                 <span>Interface HR</span>
                 <span>/</span>
-                <span class="text-white fw-medium">{{ auth.isHr() ? 'Employee Management' : 'My Payslip' }}</span>
+                <span class="text-white fw-medium">{{ currentPageTitle() }}</span>
               </div>
             </div>
 
-            <div class="d-flex align-items-center gap-3">
-              <span class="small d-none d-md-inline" style="color: #94a3b8;">
+            <div class="d-flex align-items-center gap-2 gap-md-3">
+              <button
+                type="button"
+                class="btn btn-dark-ghost btn-sm d-inline-flex align-items-center gap-2 px-2 px-md-3"
+                [title]="theme.isDark() ? 'Switch to Light Mode' : 'Switch to Dark Mode'"
+                (click)="theme.toggle()"
+              >
+                <i class="bi" [class.bi-sun-fill]="theme.isDark()" [class.text-warning]="theme.isDark()" [class.bi-moon-stars-fill]="!theme.isDark()" [class.text-primary]="!theme.isDark()"></i>
+                <span class="d-none d-md-inline small">{{ theme.isDark() ? 'Light' : 'Dark' }}</span>
+              </button>
+
+              <span class="small d-none d-lg-inline" style="color: var(--text-secondary);">
                 {{ auth.session()?.email }}
               </span>
               <span
@@ -51,7 +63,7 @@ import { ToastContainerComponent } from './shared/toast/toast-container.componen
             <router-outlet />
           </main>
 
-          <footer class="px-4 py-3 border-top d-flex justify-content-between align-items-center small no-print" style="border-color: var(--border-subtle) !important; color: #64748b;">
+          <footer class="px-4 py-3 border-top d-flex justify-content-between align-items-center small no-print" style="border-color: var(--border-subtle) !important; color: var(--text-muted);">
             <span>Interface Payroll System &copy; 2026</span>
             <span>.NET 10 Clean Architecture &middot; Angular 20</span>
           </footer>
@@ -64,5 +76,26 @@ import { ToastContainerComponent } from './shared/toast/toast-container.componen
 })
 export class App {
   readonly auth = inject(AuthService);
+  readonly theme = inject(ThemeService);
+  private readonly router = inject(Router);
+
+  readonly currentPageTitle = signal('Employees');
   @ViewChild('sidebar') sidebar?: NavbarComponent;
+
+  constructor() {
+    this.updateTitle(this.router.url);
+    this.router.events
+      .pipe(filter((e): e is NavigationEnd => e instanceof NavigationEnd))
+      .subscribe((e) => this.updateTitle(e.urlAfterRedirects));
+  }
+
+  private updateTitle(url: string): void {
+    if (url.includes('/payslip')) this.currentPageTitle.set('Monthly Payslip');
+    else if (url.includes('/employees/new')) this.currentPageTitle.set('Add Employee');
+    else if (url.includes('/edit')) this.currentPageTitle.set('Edit Employee');
+    else if (/\/employees\/[0-9a-f-]+/i.test(url)) this.currentPageTitle.set('Employee Details');
+    else if (url.includes('/users')) this.currentPageTitle.set('Users');
+    else if (url.includes('/roles')) this.currentPageTitle.set('Roles & Permissions');
+    else this.currentPageTitle.set('Employees');
+  }
 }

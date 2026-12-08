@@ -2,6 +2,7 @@ import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
+import { ThemeService } from '../../core/services/theme.service';
 import { parseApiError } from '../../core/services/api-error.util';
 import { ParsedApiError } from '../../core/models/api.models';
 import { ErrorAlertComponent } from '../../shared/error-alert/error-alert.component';
@@ -11,7 +12,16 @@ import { ErrorAlertComponent } from '../../shared/error-alert/error-alert.compon
   standalone: true,
   imports: [ReactiveFormsModule, ErrorAlertComponent],
   template: `
-    <div class="login-canvas d-flex align-items-center justify-content-center py-5 px-3">
+    <div class="login-canvas d-flex align-items-center justify-content-center py-5 px-3 position-relative">
+      <button
+        type="button"
+        class="btn btn-dark-ghost btn-sm position-absolute top-0 end-0 m-3 d-inline-flex align-items-center gap-2 px-3"
+        (click)="theme.toggle()"
+      >
+        <i class="bi" [class.bi-sun-fill]="theme.isDark()" [class.text-warning]="theme.isDark()" [class.bi-moon-stars-fill]="!theme.isDark()" [class.text-primary]="!theme.isDark()"></i>
+        <span class="small">{{ theme.isDark() ? 'Light Mode' : 'Dark Mode' }}</span>
+      </button>
+
       <div class="login-card shadow-lg w-100 p-4 p-md-5">
         <div class="text-center mb-4">
           <div class="brand-logo-mark mx-auto mb-3" style="width: 52px; height: 52px; font-size: 1.5rem;">
@@ -91,6 +101,7 @@ import { ErrorAlertComponent } from '../../shared/error-alert/error-alert.compon
 export class LoginComponent {
   private readonly fb = inject(FormBuilder);
   private readonly authService = inject(AuthService);
+  readonly theme = inject(ThemeService);
   private readonly router = inject(Router);
 
   readonly loading = signal(false);

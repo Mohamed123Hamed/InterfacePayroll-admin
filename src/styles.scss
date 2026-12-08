@@ -19,6 +19,114 @@
   --accent-danger: #f87171;
 }
 
+[data-theme='light'] {
+  --bg-canvas: #f1f5f9;
+  --bg-surface: #ffffff;
+  --bg-surface-2: #f8fafc;
+  --bg-hover: #e2e8f0;
+  --border-subtle: #e2e8f0;
+  --border-strong: #cbd5e1;
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+
+  .text-white,
+  .text-light {
+    color: var(--text-primary) !important;
+  }
+
+  .btn-primary,
+  .btn-danger,
+  .page-circle-btn.active {
+    color: #ffffff !important;
+  }
+
+  .lumina-table thead th {
+    background-color: #f8fafc;
+    color: #475569;
+  }
+
+  .lumina-table tbody td {
+    border-bottom-color: #e2e8f0;
+  }
+
+  .lumina-table {
+    --bs-table-hover-bg: rgba(15, 23, 42, 0.03);
+  }
+
+  .action-dropdown-menu,
+  .dark-modal-content {
+    background-color: #ffffff;
+    border-color: #cbd5e1;
+    box-shadow: 0 12px 32px rgba(15, 23, 42, 0.14);
+  }
+
+  .action-menu-item {
+    color: #1e293b;
+
+    &:hover {
+      background-color: #f1f5f9;
+      color: #0f172a;
+    }
+  }
+
+  .avatar-circle {
+    background: linear-gradient(135deg, #e0e7ff 0%, #dbeafe 100%);
+    color: #1e3a8a;
+    border-color: #bfdbfe;
+  }
+
+  .input-group-text {
+    background-color: #f1f5f9;
+    color: #475569;
+  }
+
+  .btn-close-white {
+    filter: none;
+  }
+
+  .alert-dark-danger {
+    background-color: #fef2f2;
+    border-color: #fecaca;
+    color: #991b1b;
+
+    .text-white {
+      color: #7f1d1d !important;
+    }
+  }
+
+  .sidebar-nav-item.active {
+    background: linear-gradient(90deg, rgba(37, 99, 235, 0.12) 0%, rgba(139, 92, 246, 0.06) 100%);
+    color: #1d4ed8;
+    border-color: rgba(37, 99, 235, 0.25);
+
+    i {
+      color: #2563eb;
+    }
+  }
+
+  .login-canvas {
+    background: radial-gradient(circle at top right, rgba(99, 102, 241, 0.14), transparent 45%),
+                radial-gradient(circle at bottom left, rgba(37, 99, 235, 0.1), transparent 45%),
+                #f1f5f9;
+  }
+}
+
+.app-content {
+  animation: pageFadeIn 0.18s ease-out;
+}
+
+@keyframes pageFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 * {
   box-sizing: border-box;
 }
