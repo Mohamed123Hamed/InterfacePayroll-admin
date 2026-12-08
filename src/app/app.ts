@@ -2,12 +2,14 @@ import { Component, ViewChild, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { AuthService } from './core/services/auth.service';
 import { NavbarComponent } from './shared/navbar/navbar.component';
+import { ToastContainerComponent } from './shared/toast/toast-container.component';
 
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [RouterOutlet, NavbarComponent],
+  imports: [RouterOutlet, NavbarComponent, ToastContainerComponent],
   template: `
+    <app-toast-container />
     @if (auth.isAuthenticated()) {
       <div class="app-shell">
         <app-navbar #sidebar />

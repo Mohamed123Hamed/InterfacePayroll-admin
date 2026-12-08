@@ -38,6 +38,15 @@ export interface EmployeeQuery {
   status?: EmployeeStatus | '';
 }
 
+export interface EmployeeSummary {
+  totalEmployees: number;
+  activeEmployees: number;
+  inactiveEmployees: number;
+  departmentCount: number;
+  totalMonthlyBasePayroll: number;
+  averageBaseSalary: number;
+}
+
 export interface PagedResult<T> {
   items: T[];
   page: number;

@@ -2,6 +2,7 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { EmployeeService } from '../../core/services/employee.service';
+import { ToastService } from '../../core/services/toast.service';
 import { parseApiError } from '../../core/services/api-error.util';
 import { EmployeeStatus, ParsedApiError } from '../../core/models/api.models';
 import { ErrorAlertComponent } from '../../shared/error-alert/error-alert.component';
@@ -232,6 +233,7 @@ export class EmployeeFormComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly employeeService = inject(EmployeeService);
+  private readonly toast = inject(ToastService);
 
   readonly todayIso = new Date().toISOString().slice(0, 10);
   readonly isEditMode = signal(false);
@@ -284,6 +286,10 @@ export class EmployeeFormComponent implements OnInit {
     request$.subscribe({
       next: () => {
         this.saving.set(false);
+        this.toast.show(
+          this.employeeId ? 'Employee updated successfully.' : 'Employee created successfully.',
+          'success'
+        );
         this.router.navigate(['/employees']);
       },
       error: (err) => {

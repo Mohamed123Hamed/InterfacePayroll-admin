@@ -1,11 +1,14 @@
-import { Component, HostListener, OnInit, inject, signal } from '@angular/core';
+import { Component, HostListener, OnInit, computed, inject, signal } from '@angular/core';
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { EmployeeService } from '../../core/services/employee.service';
+import { ToastService } from '../../core/services/toast.service';
 import { parseApiError } from '../../core/services/api-error.util';
-import { Employee, EmployeeStatus, PagedResult, ParsedApiError } from '../../core/models/api.models';
+import { Employee, EmployeeStatus, EmployeeSummary, PagedResult, ParsedApiError } from '../../core/models/api.models';
 import { ErrorAlertComponent } from '../../shared/error-alert/error-alert.component';
+
+type SortField = 'fullName' | 'hireDate' | 'baseMonthlySalary';
 
 @Component({
   selector: 'app-employee-list',
@@ -43,6 +46,67 @@ import { ErrorAlertComponent } from '../../shared/error-alert/error-alert.compon
           </a>
         </div>
       </div>
+
+      <!-- Executive KPI Summary Cards -->
+      @if (summary(); as stats) {
+        <div class="row g-3 mb-4">
+          <div class="col-6 col-xl-3">
+            <div class="dark-card p-3 h-100 d-flex align-items-center justify-content-between">
+              <div>
+                <div class="small" style="color: #94a3b8;">Total Employees</div>
+                <div class="h4 fw-bold text-white mb-0 mt-1">{{ stats.totalEmployees }}</div>
+                <div style="font-size: 0.74rem; color: #64748b;">{{ stats.departmentCount }} departments</div>
+              </div>
+              <div class="page-icon-tile" style="color: #60a5fa;">
+                <i class="bi bi-people"></i>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-6 col-xl-3">
+            <div class="dark-card p-3 h-100 d-flex align-items-center justify-content-between">
+              <div>
+                <div class="small" style="color: #94a3b8;">Active Workforce</div>
+                <div class="h4 fw-bold mb-0 mt-1" style="color: #34d399;">{{ stats.activeEmployees }}</div>
+                <div style="font-size: 0.74rem; color: #fbbf24;">{{ stats.inactiveEmployees }} inactive</div>
+              </div>
+              <div class="page-icon-tile" style="color: #34d399;">
+                <i class="bi bi-person-check"></i>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-6 col-xl-3">
+            <div class="dark-card p-3 h-100 d-flex align-items-center justify-content-between">
+              <div>
+                <div class="small" style="color: #94a3b8;">Active Base Payroll</div>
+                <div class="h4 fw-bold text-white mb-0 mt-1">
+                  {{ stats.totalMonthlyBasePayroll | currency: 'USD':'symbol':'1.0-0' }}
+                </div>
+                <div style="font-size: 0.74rem; color: #64748b;">per month (base)</div>
+              </div>
+              <div class="page-icon-tile" style="color: #c084fc;">
+                <i class="bi bi-cash-stack"></i>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-6 col-xl-3">
+            <div class="dark-card p-3 h-100 d-flex align-items-center justify-content-between">
+              <div>
+                <div class="small" style="color: #94a3b8;">Avg Base Salary</div>
+                <div class="h4 fw-bold text-white mb-0 mt-1">
+                  {{ stats.averageBaseSalary | currency: 'USD':'symbol':'1.0-0' }}
+                </div>
+                <div style="font-size: 0.74rem; color: #64748b;">active employees</div>
+              </div>
+              <div class="page-icon-tile" style="color: #38bdf8;">
+                <i class="bi bi-graph-up-arrow"></i>
+              </div>
+            </div>
+          </div>
+        </div>
+      }
 
       <app-error-alert [error]="apiError()" />
 
@@ -115,11 +179,17 @@ import { ErrorAlertComponent } from '../../shared/error-alert/error-alert.compon
           <table class="table lumina-table table-hover">
             <thead>
               <tr>
-                <th>Employee</th>
+                <th style="cursor: pointer;" (click)="toggleSort('fullName')">
+                  Employee <i class="bi ms-1" [class]="sortIcon('fullName')"></i>
+                </th>
                 <th>Job Title</th>
                 <th>Department</th>
-                <th>Hire Date</th>
-                <th class="text-end">Base Salary</th>
+                <th style="cursor: pointer;" (click)="toggleSort('hireDate')">
+                  Hire Date <i class="bi ms-1" [class]="sortIcon('hireDate')"></i>
+                </th>
+                <th class="text-end" style="cursor: pointer;" (click)="toggleSort('baseMonthlySalary')">
+                  Base Salary <i class="bi ms-1" [class]="sortIcon('baseMonthlySalary')"></i>
+                </th>
                 <th class="text-center">Status</th>
                 <th class="text-end">Actions</th>
               </tr>
@@ -132,7 +202,7 @@ import { ErrorAlertComponent } from '../../shared/error-alert/error-alert.compon
                     Loading employees...
                   </td>
                 </tr>
-              } @else if (pagedResult()?.items?.length === 0) {
+              } @else if (sortedItems().length === 0) {
                 <tr>
                   <td colspan="7" class="text-center py-5" style="color: #94a3b8;">
                     <i class="bi bi-inbox fs-2 d-block mb-2 opacity-50"></i>
@@ -140,7 +210,7 @@ import { ErrorAlertComponent } from '../../shared/error-alert/error-alert.compon
                   </td>
                 </tr>
               } @else {
-                @for (emp of pagedResult()?.items ?? []; track emp.id) {
+                @for (emp of sortedItems(); track emp.id) {
                   <tr>
                     <td>
                       <div class="d-flex align-items-center gap-3">
@@ -347,8 +417,10 @@ import { ErrorAlertComponent } from '../../shared/error-alert/error-alert.compon
 })
 export class EmployeeListComponent implements OnInit {
   private readonly employeeService = inject(EmployeeService);
+  private readonly toast = inject(ToastService);
 
   readonly pagedResult = signal<PagedResult<Employee> | null>(null);
+  readonly summary = signal<EmployeeSummary | null>(null);
   readonly departments = signal<string[]>([]);
   readonly loading = signal(false);
   readonly deleting = signal(false);
@@ -358,6 +430,22 @@ export class EmployeeListComponent implements OnInit {
   readonly showFilters = signal(false);
   readonly openActionRowId = signal<string | null>(null);
   readonly pageSizeMenuOpen = signal(false);
+
+  readonly sortField = signal<SortField>('fullName');
+  readonly sortDir = signal<'asc' | 'desc'>('asc');
+
+  readonly sortedItems = computed(() => {
+    const items = [...(this.pagedResult()?.items ?? [])];
+    const field = this.sortField();
+    const dir = this.sortDir() === 'asc' ? 1 : -1;
+
+    return items.sort((a, b) => {
+      if (field === 'baseMonthlySalary') {
+        return (a.baseMonthlySalary - b.baseMonthlySalary) * dir;
+      }
+      return a[field].localeCompare(b[field]) * dir;
+    });
+  });
 
   page = 1;
   pageSize = 5;
@@ -379,8 +467,23 @@ export class EmployeeListComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    this.loadSummary();
     this.loadDepartments();
     this.loadEmployees();
+  }
+
+  toggleSort(field: SortField): void {
+    if (this.sortField() === field) {
+      this.sortDir.update((d) => (d === 'asc' ? 'desc' : 'asc'));
+    } else {
+      this.sortField.set(field);
+      this.sortDir.set('asc');
+    }
+  }
+
+  sortIcon(field: SortField): string {
+    if (this.sortField() !== field) return 'bi-arrow-down-up opacity-50';
+    return this.sortDir() === 'asc' ? 'bi-arrow-up text-primary' : 'bi-arrow-down text-primary';
   }
 
   toggleActionMenu(employeeId: string): void {
@@ -451,6 +554,8 @@ export class EmployeeListComponent implements OnInit {
       next: () => {
         this.deleting.set(false);
         this.employeeToDelete.set(null);
+        this.toast.show(`Deleted ${target.fullName}.`, 'info');
+        this.loadSummary();
         this.loadEmployees();
         this.loadDepartments();
       },
@@ -463,7 +568,7 @@ export class EmployeeListComponent implements OnInit {
   }
 
   exportCsv(): void {
-    const items = this.pagedResult()?.items ?? [];
+    const items = this.sortedItems();
     if (!items.length) return;
 
     const header = ['Full Name', 'Email', 'Job Title', 'Department', 'Hire Date', 'Base Monthly Salary', 'Status'];
@@ -485,6 +590,7 @@ export class EmployeeListComponent implements OnInit {
     link.download = `employees-page-${this.page}.csv`;
     link.click();
     URL.revokeObjectURL(url);
+    this.toast.show('Exported current view to CSV.', 'success');
   }
 
   private loadEmployees(): void {
@@ -514,6 +620,15 @@ export class EmployeeListComponent implements OnInit {
   private loadDepartments(): void {
     this.employeeService.getDepartments().subscribe({
       next: (depts) => this.departments.set(depts),
+      error: () => {
+        // Non-blocking
+      }
+    });
+  }
+
+  private loadSummary(): void {
+    this.employeeService.getSummary().subscribe({
+      next: (stats) => this.summary.set(stats),
       error: () => {
         // Non-blocking
       }

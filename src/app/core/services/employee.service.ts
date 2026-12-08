@@ -5,6 +5,7 @@ import { environment } from '../../../environments/environment';
 import {
   Employee,
   EmployeeQuery,
+  EmployeeSummary,
   PagedResult,
   Payslip,
   SaveEmployeeRequest
@@ -35,6 +36,10 @@ export class EmployeeService {
 
   getDepartments(): Observable<string[]> {
     return this.http.get<string[]>(`${this.baseUrl}/departments`);
+  }
+
+  getSummary(): Observable<EmployeeSummary> {
+    return this.http.get<EmployeeSummary>(`${this.baseUrl}/summary`);
   }
 
   getById(id: string): Observable<Employee> {
