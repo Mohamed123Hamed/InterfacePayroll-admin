@@ -38,7 +38,15 @@ import { ErrorAlertComponent } from '../../shared/error-alert/error-alert.compon
             <div class="row g-3 mb-4">
               <div class="col-md-8">
                 <label class="form-label">Company Name *</label>
-                <input type="text" class="form-control" formControlName="companyName" />
+                <input
+                  type="text"
+                  class="form-control"
+                  formControlName="companyName"
+                  [class.is-invalid]="isInvalid('companyName')"
+                />
+                @if (isInvalid('companyName')) {
+                  <div class="invalid-feedback">Company name is required (max 100 characters).</div>
+                }
               </div>
               <div class="col-md-4">
                 <label class="form-label">Default Currency *</label>
@@ -88,15 +96,43 @@ import { ErrorAlertComponent } from '../../shared/error-alert/error-alert.compon
             <div class="row g-3">
               <div class="col-md-4">
                 <label class="form-label">Code Prefix *</label>
-                <input type="text" class="form-control" formControlName="employeeCodePrefix" placeholder="EMP-" />
+                <input
+                  type="text"
+                  class="form-control"
+                  formControlName="employeeCodePrefix"
+                  placeholder="EMP-"
+                  [class.is-invalid]="isInvalid('employeeCodePrefix')"
+                />
+                @if (isInvalid('employeeCodePrefix')) {
+                  <div class="invalid-feedback">Prefix is required (max 15 chars).</div>
+                }
               </div>
               <div class="col-md-4">
                 <label class="form-label">Next Sequence Number *</label>
-                <input type="number" min="1" class="form-control" formControlName="employeeCodeNextNumber" />
+                <input
+                  type="number"
+                  min="1"
+                  class="form-control"
+                  formControlName="employeeCodeNextNumber"
+                  [class.is-invalid]="isInvalid('employeeCodeNextNumber')"
+                />
+                @if (isInvalid('employeeCodeNextNumber')) {
+                  <div class="invalid-feedback">Must be at least 1.</div>
+                }
               </div>
               <div class="col-md-4">
                 <label class="form-label">Zero Padding (digits) *</label>
-                <input type="number" min="1" max="8" class="form-control" formControlName="employeeCodePadding" />
+                <input
+                  type="number"
+                  min="1"
+                  max="8"
+                  class="form-control"
+                  formControlName="employeeCodePadding"
+                  [class.is-invalid]="isInvalid('employeeCodePadding')"
+                />
+                @if (isInvalid('employeeCodePadding')) {
+                  <div class="invalid-feedback">Must be between 1 and 8.</div>
+                }
               </div>
             </div>
 
@@ -162,8 +198,16 @@ export class SystemSettingsComponent implements OnInit {
     return `${prefix}${String(num).padStart(pad, '0')}`;
   }
 
+  isInvalid(controlName: keyof typeof this.form.controls): boolean {
+    const c = this.form.controls[controlName];
+    return c.invalid && (c.touched || c.dirty);
+  }
+
   submit(): void {
-    if (this.form.invalid) return;
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
+      return;
+    }
     this.saving.set(true);
     this.apiError.set(null);
 

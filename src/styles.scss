@@ -110,6 +110,93 @@
                 radial-gradient(circle at bottom left, rgba(37, 99, 235, 0.1), transparent 45%),
                 #f1f5f9;
   }
+
+  .badge.bg-dark {
+    background-color: #eef2ff !important;
+    color: #1d4ed8 !important;
+    border-color: #c7d2fe !important;
+  }
+
+  .status-pill.pill-dept {
+    background-color: rgba(37, 99, 235, 0.1);
+    color: #1d4ed8;
+    border-color: rgba(37, 99, 235, 0.25);
+  }
+
+  .status-pill.pill-active {
+    background-color: rgba(16, 185, 129, 0.12);
+    color: #047857;
+    border-color: rgba(16, 185, 129, 0.3);
+  }
+
+  .status-pill.pill-inactive {
+    background-color: rgba(245, 158, 11, 0.14);
+    color: #b45309;
+    border-color: rgba(245, 158, 11, 0.35);
+  }
+
+  .btn-emerald-soft {
+    background-color: rgba(16, 185, 129, 0.12);
+    border-color: rgba(16, 185, 129, 0.35);
+    color: #047857;
+
+    &:hover {
+      background-color: rgba(16, 185, 129, 0.2);
+      color: #065f46;
+    }
+  }
+}
+
+/* Theme-aware Toast Notifications */
+.toast-stack {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  z-index: 1090;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(370px, calc(100vw - 32px));
+}
+
+.app-toast {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
+  border: 1px solid var(--border-strong);
+  border-left-width: 4px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.28);
+  animation: toastSlideIn 0.2s ease-out;
+
+  &.toast-success {
+    border-left-color: #10b981;
+    i { color: #10b981; }
+  }
+
+  &.toast-info {
+    border-left-color: #3b82f6;
+    i { color: #3b82f6; }
+  }
+
+  &.toast-danger {
+    border-left-color: #ef4444;
+    i { color: #ef4444; }
+  }
+}
+
+@keyframes toastSlideIn {
+  from {
+    opacity: 0;
+    transform: translateX(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
 }
 
 .app-content {
@@ -645,7 +732,26 @@ body {
     }
   }
 
+  .app-topbar {
+    padding: 0 14px;
+  }
+
   .app-content {
     padding: 18px 14px 32px;
+  }
+}
+
+@media (max-width: 767.98px) {
+  .table-responsive {
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .toast-stack {
+    top: auto;
+    bottom: 16px;
+    right: 16px;
+    left: 16px;
+    width: auto;
   }
 }
