@@ -57,6 +57,37 @@ export interface AuditLog {
   timestampUtc: string;
 }
 
+export interface UserItem {
+  id: string;
+  fullName: string;
+  email: string;
+  role: string;
+  employeeId?: string | null;
+  createdAtUtc: string;
+}
+
+export interface CreateUserRequest {
+  fullName: string;
+  email: string;
+  password: string;
+  role: string;
+  employeeId?: string | null;
+}
+
+export interface RoleItem {
+  id: string;
+  name: string;
+  description: string;
+  permissions: string[];
+  createdAtUtc: string;
+}
+
+export interface SaveRoleRequest {
+  name: string;
+  description: string;
+  permissions: string[];
+}
+
 export interface PagedResult<T> {
   items: T[];
   page: number;

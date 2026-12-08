@@ -5,9 +5,13 @@ import { EmployeeListComponent } from './features/employees/employee-list.compon
 import { EmployeeFormComponent } from './features/employees/employee-form.component';
 import { EmployeeDetailComponent } from './features/employees/employee-detail.component';
 import { PayslipViewComponent } from './features/payroll/payslip-view.component';
+import { UserListComponent } from './features/users/user-list.component';
+import { RoleListComponent } from './features/roles/role-list.component';
 
 export const routes: Routes = [
   { path: 'login', component: LoginComponent },
+  { path: 'users', component: UserListComponent, canActivate: [hrGuard] },
+  { path: 'roles', component: RoleListComponent, canActivate: [hrGuard] },
   { path: 'employees', component: EmployeeListComponent, canActivate: [hrGuard] },
   { path: 'employees/new', component: EmployeeFormComponent, canActivate: [hrGuard] },
   { path: 'employees/:id', component: EmployeeDetailComponent, canActivate: [hrGuard] },

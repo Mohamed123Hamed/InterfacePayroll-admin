@@ -8,7 +8,6 @@ import { AuthService } from '../../core/services/auth.service';
   imports: [RouterLink, RouterLinkActive],
   template: `
     @if (auth.isAuthenticated()) {
-      <!-- Mobile backdrop -->
       @if (mobileOpen()) {
         <div class="position-fixed top-0 start-0 w-100 h-100 bg-black bg-opacity-50 d-lg-none" style="z-index: 1015" (click)="mobileOpen.set(false)"></div>
       }
@@ -38,35 +37,91 @@ import { AuthService } from '../../core/services/auth.service';
         </div>
 
         <div class="p-3 flex-grow-1 overflow-auto">
-          @if (!collapsed()) {
-            <div class="text-uppercase fw-semibold px-2 mb-2" style="font-size: 0.7rem; letter-spacing: 0.08em; color: #64748b;">
-              Navigation
+          @if (auth.isHr()) {
+            <!-- User Settings Group (Lumina style) -->
+            <div class="mb-3">
+              @if (!collapsed()) {
+                <button
+                  type="button"
+                  class="btn btn-sm w-100 d-flex align-items-center justify-content-between px-2 py-1 mb-1 border-0 text-start"
+                  style="color: #cbd5e1; font-size: 0.8rem; font-weight: 600;"
+                  (click)="userSettingsOpen.set(!userSettingsOpen())"
+                >
+                  <span class="d-flex align-items-center gap-2">
+                    <i class="bi bi-person-gear text-secondary"></i>
+                    <span>User Settings</span>
+                  </span>
+                  <i class="bi" [class.bi-chevron-up]="userSettingsOpen()" [class.bi-chevron-down]="!userSettingsOpen()"></i>
+                </button>
+              }
+
+              @if (userSettingsOpen() || collapsed()) {
+                <nav class="d-flex flex-column gap-1" [class.ps-2]="!collapsed()">
+                  <a
+                    class="sidebar-nav-item"
+                    routerLink="/users"
+                    routerLinkActive="active"
+                    (click)="mobileOpen.set(false)"
+                  >
+                    <i class="bi bi-person-badge"></i>
+                    @if (!collapsed()) { <span>Users</span> }
+                  </a>
+                  <a
+                    class="sidebar-nav-item"
+                    routerLink="/roles"
+                    routerLinkActive="active"
+                    (click)="mobileOpen.set(false)"
+                  >
+                    <i class="bi bi-shield-lock"></i>
+                    @if (!collapsed()) { <span>Roles</span> }
+                  </a>
+                </nav>
+              }
             </div>
-          }
 
-          <nav class="d-flex flex-column gap-1">
-            @if (auth.isHr()) {
-              <a
-                class="sidebar-nav-item"
-                routerLink="/employees"
-                [routerLinkActiveOptions]="{ exact: true }"
-                routerLinkActive="active"
-                (click)="mobileOpen.set(false)"
-              >
-                <i class="bi bi-people-fill"></i>
-                @if (!collapsed()) { <span>Employees</span> }
-              </a>
+            <!-- HR & Payroll Group -->
+            <div>
+              @if (!collapsed()) {
+                <button
+                  type="button"
+                  class="btn btn-sm w-100 d-flex align-items-center justify-content-between px-2 py-1 mb-1 border-0 text-start"
+                  style="color: #cbd5e1; font-size: 0.8rem; font-weight: 600;"
+                  (click)="hrGroupOpen.set(!hrGroupOpen())"
+                >
+                  <span class="d-flex align-items-center gap-2">
+                    <i class="bi bi-building text-secondary"></i>
+                    <span>HR &amp; Payroll</span>
+                  </span>
+                  <i class="bi" [class.bi-chevron-up]="hrGroupOpen()" [class.bi-chevron-down]="!hrGroupOpen()"></i>
+                </button>
+              }
 
-              <a
-                class="sidebar-nav-item"
-                routerLink="/employees/new"
-                routerLinkActive="active"
-                (click)="mobileOpen.set(false)"
-              >
-                <i class="bi bi-person-plus-fill"></i>
-                @if (!collapsed()) { <span>Add Employee</span> }
-              </a>
-            } @else if (auth.session()?.employeeId; as empId) {
+              @if (hrGroupOpen() || collapsed()) {
+                <nav class="d-flex flex-column gap-1" [class.ps-2]="!collapsed()">
+                  <a
+                    class="sidebar-nav-item"
+                    routerLink="/employees"
+                    [routerLinkActiveOptions]="{ exact: true }"
+                    routerLinkActive="active"
+                    (click)="mobileOpen.set(false)"
+                  >
+                    <i class="bi bi-people-fill"></i>
+                    @if (!collapsed()) { <span>Employees</span> }
+                  </a>
+                  <a
+                    class="sidebar-nav-item"
+                    routerLink="/employees/new"
+                    routerLinkActive="active"
+                    (click)="mobileOpen.set(false)"
+                  >
+                    <i class="bi bi-person-plus-fill"></i>
+                    @if (!collapsed()) { <span>Add Employee</span> }
+                  </a>
+                </nav>
+              }
+            </div>
+          } @else if (auth.session()?.employeeId; as empId) {
+            <nav class="d-flex flex-column gap-1">
               <a
                 class="sidebar-nav-item"
                 [routerLink]="['/employees', empId, 'payslip']"
@@ -76,8 +131,8 @@ import { AuthService } from '../../core/services/auth.service';
                 <i class="bi bi-receipt-cutoff"></i>
                 @if (!collapsed()) { <span>My Payslip</span> }
               </a>
-            }
-          </nav>
+            </nav>
+          }
         </div>
 
         <!-- User Profile Footer -->
@@ -89,17 +144,15 @@ import { AuthService } from '../../core/services/auth.service';
                 <div class="text-white fw-semibold text-truncate" style="font-size: 0.85rem;">
                   {{ auth.session()?.fullName }}
                 </div>
-                <div class="d-flex align-items-center gap-2">
-                  <span
-                    class="badge rounded-pill"
-                    style="font-size: 0.68rem;"
-                    [class.bg-primary]="auth.isHr()"
-                    [class.bg-info]="!auth.isHr()"
-                    [class.text-dark]="!auth.isHr()"
-                  >
-                    {{ auth.session()?.role }}
-                  </span>
-                </div>
+                <span
+                  class="badge rounded-pill"
+                  style="font-size: 0.68rem;"
+                  [class.bg-primary]="auth.isHr()"
+                  [class.bg-info]="!auth.isHr()"
+                  [class.text-dark]="!auth.isHr()"
+                >
+                  {{ auth.session()?.role }}
+                </span>
               </div>
             </div>
           }
@@ -120,6 +173,8 @@ export class NavbarComponent {
   readonly auth = inject(AuthService);
   readonly collapsed = signal(false);
   readonly mobileOpen = signal(false);
+  readonly userSettingsOpen = signal(true);
+  readonly hrGroupOpen = signal(true);
 
   toggleMobile(): void {
     this.mobileOpen.update((v) => !v);
