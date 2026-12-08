@@ -7,11 +7,12 @@ import { ToastService } from '../../core/services/toast.service';
 import { parseApiError } from '../../core/services/api-error.util';
 import { PagedResult, ParsedApiError, RoleItem, UserItem } from '../../core/models/api.models';
 import { ErrorAlertComponent } from '../../shared/error-alert/error-alert.component';
+import { PaginationComponent } from '../../shared/pagination/pagination.component';
 
 @Component({
   selector: 'app-user-list',
   standalone: true,
-  imports: [DatePipe, FormsModule, RouterLink, ErrorAlertComponent],
+  imports: [DatePipe, FormsModule, RouterLink, ErrorAlertComponent, PaginationComponent],
   template: `
     <div>
       <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
@@ -130,6 +131,18 @@ import { ErrorAlertComponent } from '../../shared/error-alert/error-alert.compon
             </tbody>
           </table>
         </div>
+
+        @if (pagedResult(); as result) {
+          <app-pagination
+            [page]="result.page"
+            [pageSize]="result.pageSize"
+            [totalCount]="result.totalCount"
+            [totalPages]="result.totalPages"
+            [loading]="loading()"
+            (pageChange)="goToPage($event)"
+            (pageSizeChange)="changePageSize($event)"
+          />
+        }
       </div>
     </div>
   `
@@ -146,6 +159,7 @@ export class UserListComponent implements OnInit {
   readonly openRowId = signal<string | null>(null);
 
   page = 1;
+  pageSize = 10;
   search = '';
   roleFilter = '';
 
@@ -179,11 +193,25 @@ export class UserListComponent implements OnInit {
     this.loadUsers();
   }
 
+  goToPage(nextPage: number): void {
+    this.page = nextPage;
+    this.loadUsers();
+  }
+
+  changePageSize(size: number): void {
+    this.pageSize = size;
+    this.page = 1;
+    this.loadUsers();
+  }
+
   deleteUser(user: UserItem): void {
     this.openRowId.set(null);
     this.usersService.delete(user.id).subscribe({
       next: () => {
         this.toast.show(`Deleted user ${user.email}.`, 'info');
+        if ((this.pagedResult()?.items.length ?? 0) <= 1 && this.page > 1) {
+          this.page--;
+        }
         this.loadUsers();
       },
       error: (err) => this.apiError.set(parseApiError(err))
@@ -193,7 +221,7 @@ export class UserListComponent implements OnInit {
   private loadUsers(): void {
     this.loading.set(true);
     this.apiError.set(null);
-    this.usersService.getAll(this.page, 10, this.search, this.roleFilter).subscribe({
+    this.usersService.getAll(this.page, this.pageSize, this.search, this.roleFilter).subscribe({
       next: (res) => {
         this.pagedResult.set(res);
         this.loading.set(false);

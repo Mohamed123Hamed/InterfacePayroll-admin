@@ -7,13 +7,14 @@ import { ToastService } from '../../core/services/toast.service';
 import { parseApiError } from '../../core/services/api-error.util';
 import { Employee, EmployeeStatus, EmployeeSummary, PagedResult, ParsedApiError } from '../../core/models/api.models';
 import { ErrorAlertComponent } from '../../shared/error-alert/error-alert.component';
+import { PaginationComponent } from '../../shared/pagination/pagination.component';
 
 type SortField = 'fullName' | 'hireDate' | 'baseMonthlySalary';
 
 @Component({
   selector: 'app-employee-list',
   standalone: true,
-  imports: [CurrencyPipe, DatePipe, FormsModule, RouterLink, ErrorAlertComponent],
+  imports: [CurrencyPipe, DatePipe, FormsModule, RouterLink, ErrorAlertComponent, PaginationComponent],
   template: `
     <div>
       <!-- Page Header (Lumina Style) -->
@@ -311,95 +312,17 @@ type SortField = 'fullName' | 'hireDate' | 'baseMonthlySalary';
           </table>
         </div>
 
-        <!-- Pagination & Page Size Footer (Lumina Style) -->
+        <!-- Reusable Smart Pagination Footer -->
         @if (pagedResult(); as result) {
-          <div class="p-3 border-top d-flex flex-wrap justify-content-between align-items-center gap-3" style="border-color: var(--border-subtle) !important;">
-            <div class="d-flex align-items-center gap-2">
-              <button
-                type="button"
-                class="page-circle-btn"
-                title="First Page"
-                [disabled]="!result.hasPreviousPage || loading()"
-                (click)="goToPage(1)"
-              >
-                <i class="bi bi-chevron-double-left"></i>
-              </button>
-              <button
-                type="button"
-                class="page-circle-btn"
-                title="Previous Page"
-                [disabled]="!result.hasPreviousPage || loading()"
-                (click)="goToPage(result.page - 1)"
-              >
-                <i class="bi bi-chevron-left"></i>
-              </button>
-
-              @for (p of pageNumbers(result.totalPages); track p) {
-                <button
-                  type="button"
-                  class="page-circle-btn"
-                  [class.active]="p === result.page"
-                  [disabled]="loading()"
-                  (click)="goToPage(p)"
-                >
-                  {{ p }}
-                </button>
-              }
-
-              <button
-                type="button"
-                class="page-circle-btn"
-                title="Next Page"
-                [disabled]="!result.hasNextPage || loading()"
-                (click)="goToPage(result.page + 1)"
-              >
-                <i class="bi bi-chevron-right"></i>
-              </button>
-              <button
-                type="button"
-                class="page-circle-btn"
-                title="Last Page"
-                [disabled]="!result.hasNextPage || loading()"
-                (click)="goToPage(result.totalPages)"
-              >
-                <i class="bi bi-chevron-double-right"></i>
-              </button>
-
-              <span class="small ms-2 d-none d-sm-inline" style="color: #94a3b8;">
-                Showing <strong class="text-white">{{ result.items.length }}</strong> of
-                <strong class="text-white">{{ result.totalCount }}</strong>
-              </span>
-            </div>
-
-            <!-- Page Size Selector Dropdown -->
-            <div class="action-dropdown-wrapper" (click)="$event.stopPropagation()">
-              <button
-                type="button"
-                class="btn btn-primary btn-sm px-3 py-2 d-inline-flex align-items-center gap-2"
-                (click)="pageSizeMenuOpen.set(!pageSizeMenuOpen())"
-              >
-                <span>Page Size: {{ pageSize }}</span>
-                <i class="bi bi-chevron-down" style="font-size: 0.72rem;"></i>
-              </button>
-
-              @if (pageSizeMenuOpen()) {
-                <div class="action-dropdown-menu" style="min-width: 130px; bottom: calc(100% + 6px); top: auto;">
-                  @for (size of [5, 10, 25]; track size) {
-                    <button
-                      type="button"
-                      class="action-menu-item justify-content-between"
-                      (click)="changePageSize(size)"
-                    >
-                      <span>{{ size }} rows</span>
-                      @if (pageSize === size) {
-                        <i class="bi bi-check2 text-primary"></i>
-                      }
-                    </button>
-                  }
-                </div>
-              }
-            </div>
-          </div>
+          <app-pagination
+            [page]="result.page"
+            [pageSize]="result.pageSize"
+            [totalCount]="result.totalCount"
+            [totalPages]="result.totalPages"
+            [loading]="loading()"
+            (pageChange)="goToPage($event)"
+            (pageSizeChange)="changePageSize($event)"
+          />
         }
       </div>
     </div>
@@ -577,6 +500,9 @@ export class EmployeeListComponent implements OnInit {
         this.deleting.set(false);
         this.employeeToDelete.set(null);
         this.toast.show(`Deleted ${target.fullName}.`, 'info');
+        if ((this.pagedResult()?.items.length ?? 0) <= 1 && this.page > 1) {
+          this.page--;
+        }
         this.loadSummary();
         this.loadEmployees();
         this.loadDepartments();
