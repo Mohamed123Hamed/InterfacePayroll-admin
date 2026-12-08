@@ -6,12 +6,17 @@ import { EmployeeFormComponent } from './features/employees/employee-form.compon
 import { EmployeeDetailComponent } from './features/employees/employee-detail.component';
 import { PayslipViewComponent } from './features/payroll/payslip-view.component';
 import { UserListComponent } from './features/users/user-list.component';
+import { UserFormComponent } from './features/users/user-form.component';
 import { RoleListComponent } from './features/roles/role-list.component';
+import { RoleFormComponent } from './features/roles/role-form.component';
 
 export const routes: Routes = [
   { path: 'login', component: LoginComponent },
   { path: 'users', component: UserListComponent, canActivate: [hrGuard] },
+  { path: 'users/new', component: UserFormComponent, canActivate: [hrGuard] },
   { path: 'roles', component: RoleListComponent, canActivate: [hrGuard] },
+  { path: 'roles/new', component: RoleFormComponent, canActivate: [hrGuard] },
+  { path: 'roles/:id/edit', component: RoleFormComponent, canActivate: [hrGuard] },
   { path: 'employees', component: EmployeeListComponent, canActivate: [hrGuard] },
   { path: 'employees/new', component: EmployeeFormComponent, canActivate: [hrGuard] },
   { path: 'employees/:id', component: EmployeeDetailComponent, canActivate: [hrGuard] },

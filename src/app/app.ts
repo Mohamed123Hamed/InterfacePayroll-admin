@@ -94,7 +94,10 @@ export class App {
     else if (url.includes('/employees/new')) this.currentPageTitle.set('Add Employee');
     else if (url.includes('/edit')) this.currentPageTitle.set('Edit Employee');
     else if (/\/employees\/[0-9a-f-]+/i.test(url)) this.currentPageTitle.set('Employee Details');
+    else if (url.includes('/users/new')) this.currentPageTitle.set('Add User');
     else if (url.includes('/users')) this.currentPageTitle.set('Users');
+    else if (url.includes('/roles/new')) this.currentPageTitle.set('Create Role');
+    else if (url.includes('/roles/') && url.includes('/edit')) this.currentPageTitle.set('Edit Role');
     else if (url.includes('/roles')) this.currentPageTitle.set('Roles & Permissions');
     else this.currentPageTitle.set('Employees');
   }

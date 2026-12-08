@@ -1,6 +1,7 @@
 import { Component, HostListener, OnInit, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
-import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { RolesService, UsersService } from '../../core/services/admin.service';
 import { ToastService } from '../../core/services/toast.service';
 import { parseApiError } from '../../core/services/api-error.util';
@@ -10,7 +11,7 @@ import { ErrorAlertComponent } from '../../shared/error-alert/error-alert.compon
 @Component({
   selector: 'app-user-list',
   standalone: true,
-  imports: [DatePipe, FormsModule, ReactiveFormsModule, ErrorAlertComponent],
+  imports: [DatePipe, FormsModule, RouterLink, ErrorAlertComponent],
   template: `
     <div>
       <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
@@ -18,14 +19,14 @@ import { ErrorAlertComponent } from '../../shared/error-alert/error-alert.compon
           <div class="page-icon-tile"><i class="bi bi-person-badge-fill"></i></div>
           <div>
             <h1 class="h4 fw-bold text-white mb-0">Users</h1>
-            <p class="small mb-0" style="color: #94a3b8;">Manage system accounts, role assignments, and access control.</p>
+            <p class="small mb-0" style="color: var(--text-secondary);">Manage system accounts, role assignments, and access control.</p>
           </div>
         </div>
 
-        <button type="button" class="btn btn-primary d-inline-flex align-items-center gap-2 px-3 py-2" (click)="openCreateModal()">
+        <a routerLink="/users/new" class="btn btn-primary d-inline-flex align-items-center gap-2 px-3 py-2">
           <i class="bi bi-person-plus-fill"></i>
           <span>Add User</span>
-        </button>
+        </a>
       </div>
 
       <app-error-alert [error]="apiError()" />
@@ -79,13 +80,13 @@ import { ErrorAlertComponent } from '../../shared/error-alert/error-alert.compon
             <tbody>
               @if (loading()) {
                 <tr>
-                  <td colspan="5" class="text-center py-5" style="color: #94a3b8;">
+                  <td colspan="5" class="text-center py-5" style="color: var(--text-secondary);">
                     <div class="spinner-border spinner-border-sm text-primary me-2"></div>Loading users...
                   </td>
                 </tr>
               } @else if (pagedResult()?.items?.length === 0) {
                 <tr>
-                  <td colspan="5" class="text-center py-5" style="color: #94a3b8;">No users found.</td>
+                  <td colspan="5" class="text-center py-5" style="color: var(--text-secondary);">No users found.</td>
                 </tr>
               } @else {
                 @for (u of pagedResult()?.items ?? []; track u.id) {
@@ -96,13 +97,13 @@ import { ErrorAlertComponent } from '../../shared/error-alert/error-alert.compon
                         <span class="fw-semibold text-white">{{ u.fullName }}</span>
                       </div>
                     </td>
-                    <td style="color: #cbd5e1;">{{ u.email }}</td>
+                    <td class="text-light">{{ u.email }}</td>
                     <td>
                       <span class="status-pill" [class.pill-dept]="u.role === 'HR'" [class.pill-active]="u.role !== 'HR'">
                         <i class="bi bi-shield-check"></i>{{ u.role }}
                       </span>
                     </td>
-                    <td class="small" style="color: #94a3b8;">{{ u.createdAtUtc | date: 'mediumDate' }}</td>
+                    <td class="small" style="color: var(--text-secondary);">{{ u.createdAtUtc | date: 'mediumDate' }}</td>
                     <td class="text-end">
                       <div class="action-dropdown-wrapper" (click)="$event.stopPropagation()">
                         <button
@@ -131,56 +132,9 @@ import { ErrorAlertComponent } from '../../shared/error-alert/error-alert.compon
         </div>
       </div>
     </div>
-
-    <!-- Add User Modal -->
-    @if (createModalOpen()) {
-      <div class="modal-backdrop fade show"></div>
-      <div class="modal fade show d-block" tabindex="-1">
-        <div class="modal-dialog modal-dialog-centered">
-          <div class="modal-content dark-modal-content shadow-lg">
-            <div class="modal-header border-bottom" style="border-color: var(--border-subtle) !important;">
-              <h5 class="modal-title fw-bold text-white">Add System User</h5>
-              <button type="button" class="btn-close btn-close-white" (click)="createModalOpen.set(false)"></button>
-            </div>
-            <form [formGroup]="form" (ngSubmit)="submitCreate()" novalidate>
-              <div class="modal-body d-flex flex-column gap-3">
-                <div>
-                  <label class="form-label">Full Name *</label>
-                  <input type="text" class="form-control" formControlName="fullName" />
-                </div>
-                <div>
-                  <label class="form-label">Email *</label>
-                  <input type="email" class="form-control" formControlName="email" />
-                </div>
-                <div>
-                  <label class="form-label">Password * (min 6 chars)</label>
-                  <input type="password" class="form-control" formControlName="password" />
-                </div>
-                <div>
-                  <label class="form-label">Role *</label>
-                  <select class="form-select" formControlName="role">
-                    @for (r of roles(); track r.id) {
-                      <option [value]="r.name">{{ r.name }}</option>
-                    }
-                  </select>
-                </div>
-              </div>
-              <div class="modal-footer border-top" style="border-color: var(--border-subtle) !important;">
-                <button type="button" class="btn btn-dark-ghost" (click)="createModalOpen.set(false)">Cancel</button>
-                <button type="submit" class="btn btn-primary" [disabled]="saving() || form.invalid">
-                  @if (saving()) { <span class="spinner-border spinner-border-sm me-1"></span> }
-                  Create User
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      </div>
-    }
   `
 })
 export class UserListComponent implements OnInit {
-  private readonly fb = inject(FormBuilder);
   private readonly usersService = inject(UsersService);
   private readonly rolesService = inject(RolesService);
   private readonly toast = inject(ToastService);
@@ -188,21 +142,12 @@ export class UserListComponent implements OnInit {
   readonly pagedResult = signal<PagedResult<UserItem> | null>(null);
   readonly roles = signal<RoleItem[]>([]);
   readonly loading = signal(false);
-  readonly saving = signal(false);
   readonly apiError = signal<ParsedApiError | null>(null);
   readonly openRowId = signal<string | null>(null);
-  readonly createModalOpen = signal(false);
 
   page = 1;
   search = '';
   roleFilter = '';
-
-  readonly form = this.fb.nonNullable.group({
-    fullName: ['', [Validators.required, Validators.maxLength(100)]],
-    email: ['', [Validators.required, Validators.email]],
-    password: ['', [Validators.required, Validators.minLength(6)]],
-    role: ['HR', [Validators.required]]
-  });
 
   @HostListener('document:click')
   closeMenus(): void {
@@ -232,29 +177,6 @@ export class UserListComponent implements OnInit {
     this.roleFilter = '';
     this.page = 1;
     this.loadUsers();
-  }
-
-  openCreateModal(): void {
-    this.form.reset({ fullName: '', email: '', password: '', role: 'HR' });
-    this.apiError.set(null);
-    this.createModalOpen.set(true);
-  }
-
-  submitCreate(): void {
-    if (this.form.invalid) return;
-    this.saving.set(true);
-    this.usersService.create(this.form.getRawValue()).subscribe({
-      next: () => {
-        this.saving.set(false);
-        this.createModalOpen.set(false);
-        this.toast.show('User created successfully.', 'success');
-        this.loadUsers();
-      },
-      error: (err) => {
-        this.saving.set(false);
-        this.apiError.set(parseApiError(err));
-      }
-    });
   }
 
   deleteUser(user: UserItem): void {
