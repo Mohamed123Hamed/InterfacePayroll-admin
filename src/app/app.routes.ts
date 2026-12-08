@@ -9,6 +9,7 @@ import { UserListComponent } from './features/users/user-list.component';
 import { UserFormComponent } from './features/users/user-form.component';
 import { RoleListComponent } from './features/roles/role-list.component';
 import { RoleFormComponent } from './features/roles/role-form.component';
+import { SystemSettingsComponent } from './features/settings/system-settings.component';
 
 export const routes: Routes = [
   { path: 'login', component: LoginComponent },
@@ -17,6 +18,7 @@ export const routes: Routes = [
   { path: 'roles', component: RoleListComponent, canActivate: [hrGuard] },
   { path: 'roles/new', component: RoleFormComponent, canActivate: [hrGuard] },
   { path: 'roles/:id/edit', component: RoleFormComponent, canActivate: [hrGuard] },
+  { path: 'settings', component: SystemSettingsComponent, canActivate: [hrGuard] },
   { path: 'employees', component: EmployeeListComponent, canActivate: [hrGuard] },
   { path: 'employees/new', component: EmployeeFormComponent, canActivate: [hrGuard] },
   { path: 'employees/:id', component: EmployeeDetailComponent, canActivate: [hrGuard] },

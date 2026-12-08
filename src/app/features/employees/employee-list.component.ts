@@ -216,7 +216,12 @@ type SortField = 'fullName' | 'hireDate' | 'baseMonthlySalary';
                       <div class="d-flex align-items-center gap-3">
                         <div class="avatar-circle">{{ getInitials(emp.fullName) }}</div>
                         <div>
-                          <div class="fw-semibold text-white">{{ emp.fullName }}</div>
+                          <div class="d-flex align-items-center gap-2">
+                            <span class="fw-semibold text-white">{{ emp.fullName }}</span>
+                            @if (emp.code) {
+                              <span class="badge bg-dark border border-secondary text-info" style="font-size: 0.68rem;">{{ emp.code }}</span>
+                            }
+                          </div>
                           <div class="small" style="color: #94a3b8;">{{ emp.email }}</div>
                         </div>
                       </div>

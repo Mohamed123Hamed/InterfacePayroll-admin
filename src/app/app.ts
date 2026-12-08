@@ -99,6 +99,7 @@ export class App {
     else if (url.includes('/roles/new')) this.currentPageTitle.set('Create Role');
     else if (url.includes('/roles/') && url.includes('/edit')) this.currentPageTitle.set('Edit Role');
     else if (url.includes('/roles')) this.currentPageTitle.set('Roles & Permissions');
+    else if (url.includes('/settings')) this.currentPageTitle.set('System Settings');
     else this.currentPageTitle.set('Employees');
   }
 }

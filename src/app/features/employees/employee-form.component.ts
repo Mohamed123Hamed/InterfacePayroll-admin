@@ -2,9 +2,10 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { EmployeeService } from '../../core/services/employee.service';
+import { SettingsService } from '../../core/services/admin.service';
 import { ToastService } from '../../core/services/toast.service';
 import { parseApiError } from '../../core/services/api-error.util';
-import { EmployeeStatus, ParsedApiError } from '../../core/models/api.models';
+import { EmployeeStatus, ParsedApiError, SystemSettings } from '../../core/models/api.models';
 import { ErrorAlertComponent } from '../../shared/error-alert/error-alert.component';
 
 function notFutureDateValidator(control: AbstractControl): ValidationErrors | null {
@@ -51,6 +52,32 @@ function notFutureDateValidator(control: AbstractControl): ValidationErrors | nu
             </div>
 
             <div class="row g-3">
+              <div class="col-md-6">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                  <label class="form-label mb-0">
+                    Employee Code {{ !isEditMode() && settings()?.autoGenerateEmployeeCode ? '(Auto)' : '*' }}
+                  </label>
+                  <a routerLink="/settings" class="small text-decoration-none" style="font-size: 0.75rem;">
+                    <i class="bi bi-gear me-1"></i>Settings
+                  </a>
+                </div>
+                <input
+                  type="text"
+                  class="form-control"
+                  formControlName="code"
+                  [placeholder]="!isEditMode() && settings()?.autoGenerateEmployeeCode ? ('Auto: ' + settings()?.nextEmployeeCodePreview) : 'e.g. EMP-0010'"
+                  [class.is-invalid]="isInvalid('code')"
+                />
+                @if (!isEditMode() && settings()?.autoGenerateEmployeeCode) {
+                  <div class="form-text small" style="color: var(--text-secondary);">
+                    Leave blank to auto-assign <strong>{{ settings()?.nextEmployeeCodePreview }}</strong>, or type a custom code.
+                  </div>
+                }
+                @if (isInvalid('code')) {
+                  <div class="invalid-feedback">Employee code is required (manual mode is active in System Settings).</div>
+                }
+              </div>
+
               <div class="col-md-6">
                 <label class="form-label">Full Name *</label>
                 <input
@@ -233,6 +260,7 @@ export class EmployeeFormComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly employeeService = inject(EmployeeService);
+  private readonly settingsService = inject(SettingsService);
   private readonly toast = inject(ToastService);
 
   readonly todayIso = new Date().toISOString().slice(0, 10);
@@ -240,10 +268,12 @@ export class EmployeeFormComponent implements OnInit {
   readonly loadingEmployee = signal(false);
   readonly saving = signal(false);
   readonly apiError = signal<ParsedApiError | null>(null);
+  readonly settings = signal<SystemSettings | null>(null);
 
   private employeeId: string | null = null;
 
   readonly form = this.fb.nonNullable.group({
+    code: ['', [Validators.maxLength(30)]],
     fullName: ['', [Validators.required, Validators.maxLength(100)]],
     email: ['', [Validators.required, Validators.email]],
     jobTitle: ['', [Validators.required]],
@@ -258,6 +288,16 @@ export class EmployeeFormComponent implements OnInit {
 
   ngOnInit(): void {
     this.employeeId = this.route.snapshot.paramMap.get('id');
+    this.settingsService.get().subscribe({
+      next: (s) => {
+        this.settings.set(s);
+        if (!this.employeeId && !s.autoGenerateEmployeeCode) {
+          this.form.controls.code.addValidators([Validators.required]);
+          this.form.controls.code.updateValueAndValidity();
+        }
+      }
+    });
+
     if (this.employeeId) {
       this.isEditMode.set(true);
       this.loadEmployee(this.employeeId);
@@ -304,6 +344,7 @@ export class EmployeeFormComponent implements OnInit {
     this.employeeService.getById(id).subscribe({
       next: (emp) => {
         this.form.patchValue({
+          code: emp.code,
           fullName: emp.fullName,
           email: emp.email,
           jobTitle: emp.jobTitle,

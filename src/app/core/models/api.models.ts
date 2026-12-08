@@ -3,6 +3,7 @@ export type UserRole = 'HR' | 'Employee';
 
 export interface Employee {
   id: string;
+  code: string;
   fullName: string;
   email: string;
   jobTitle: string;
@@ -18,6 +19,7 @@ export interface Employee {
 }
 
 export interface SaveEmployeeRequest {
+  code?: string | null;
   fullName: string;
   email: string;
   jobTitle: string;
@@ -86,6 +88,25 @@ export interface SaveRoleRequest {
   name: string;
   description: string;
   permissions: string[];
+}
+
+export interface SystemSettings {
+  companyName: string;
+  autoGenerateEmployeeCode: boolean;
+  employeeCodePrefix: string;
+  employeeCodeNextNumber: number;
+  employeeCodePadding: number;
+  defaultCurrency: string;
+  nextEmployeeCodePreview: string;
+}
+
+export interface UpdateSystemSettingsRequest {
+  companyName: string;
+  autoGenerateEmployeeCode: boolean;
+  employeeCodePrefix: string;
+  employeeCodeNextNumber: number;
+  employeeCodePadding: number;
+  defaultCurrency: string;
 }
 
 export interface PagedResult<T> {

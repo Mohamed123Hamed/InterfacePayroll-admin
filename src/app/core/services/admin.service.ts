@@ -1,7 +1,16 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { CreateUserRequest, PagedResult, RoleItem, SaveRoleRequest, UserItem } from '../models/api.models';
+import {
+  CreateUserRequest,
+  PagedResult,
+  RoleItem,
+  SaveRoleRequest,
+  SystemSettings,
+  UpdateSystemSettingsRequest,
+  UserItem
+} from '../models/api.models';
+import { environment } from '../../../environments/environment';
 import { BaseResourceService } from './base-resource.service';
 
 @Injectable({ providedIn: 'root' })
@@ -30,5 +39,19 @@ export class RolesService extends BaseResourceService<RoleItem, SaveRoleRequest>
 
   getAvailablePermissions(): Observable<string[]> {
     return this.http.get<string[]>(`${this.resourceUrl}/permissions`);
+  }
+}
+
+@Injectable({ providedIn: 'root' })
+export class SettingsService {
+  private readonly http = inject(HttpClient);
+  private readonly url = `${environment.apiBaseUrl}/settings`;
+
+  get(): Observable<SystemSettings> {
+    return this.http.get<SystemSettings>(this.url);
+  }
+
+  update(payload: UpdateSystemSettingsRequest): Observable<SystemSettings> {
+    return this.http.put<SystemSettings>(this.url, payload);
   }
 }

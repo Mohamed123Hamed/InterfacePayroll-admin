@@ -75,6 +75,15 @@ import { AuthService } from '../../core/services/auth.service';
                     <i class="bi bi-shield-lock"></i>
                     @if (!collapsed()) { <span>Roles</span> }
                   </a>
+                  <a
+                    class="sidebar-nav-item"
+                    routerLink="/settings"
+                    routerLinkActive="active"
+                    (click)="mobileOpen.set(false)"
+                  >
+                    <i class="bi bi-gear-fill"></i>
+                    @if (!collapsed()) { <span>System Settings</span> }
+                  </a>
                 </nav>
               }
             </div>
