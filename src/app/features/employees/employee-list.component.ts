@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, HostListener, OnInit, inject, signal } from '@angular/core';
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -12,39 +12,74 @@ import { ErrorAlertComponent } from '../../shared/error-alert/error-alert.compon
   standalone: true,
   imports: [CurrencyPipe, DatePipe, FormsModule, RouterLink, ErrorAlertComponent],
   template: `
-    <div class="container py-4">
+    <div>
+      <!-- Page Header (Lumina Style) -->
       <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
-        <div>
-          <h1 class="h3 fw-bold mb-1">Employees</h1>
-          <p class="text-muted mb-0 small">Manage employee records and generate monthly payslips.</p>
+        <div class="d-flex align-items-center gap-3">
+          <div class="page-icon-tile">
+            <i class="bi bi-people-fill"></i>
+          </div>
+          <div>
+            <h1 class="h4 fw-bold text-white mb-0">Employees</h1>
+            <p class="small mb-0" style="color: #94a3b8;">
+              Manage employee profiles, compensation, and monthly payroll payslips.
+            </p>
+          </div>
         </div>
-        <a routerLink="/employees/new" class="btn btn-primary">
-          <i class="bi bi-person-plus-fill me-2"></i>Add Employee
-        </a>
+
+        <div class="d-flex align-items-center gap-2">
+          <button
+            type="button"
+            class="btn btn-emerald-soft d-inline-flex align-items-center gap-2 px-3 py-2"
+            [disabled]="!pagedResult()?.items?.length"
+            (click)="exportCsv()"
+          >
+            <i class="bi bi-file-earmark-spreadsheet"></i>
+            <span>Export CSV</span>
+          </button>
+          <a routerLink="/employees/new" class="btn btn-primary d-inline-flex align-items-center gap-2 px-3 py-2">
+            <i class="bi bi-plus-lg"></i>
+            <span>Add Employee</span>
+          </a>
+        </div>
       </div>
 
       <app-error-alert [error]="apiError()" />
 
-      <!-- Filters Card -->
-      <div class="card border-0 shadow-sm mb-4">
-        <div class="card-body">
-          <div class="row g-3 align-items-end">
-            <div class="col-md-5">
-              <label class="form-label small fw-medium text-muted">Search</label>
-              <div class="input-group">
-                <span class="input-group-text bg-white"><i class="bi bi-search text-muted"></i></span>
-                <input
-                  type="text"
-                  class="form-control"
-                  placeholder="Name, email, or job title..."
-                  [(ngModel)]="search"
-                  (keyup.enter)="applyFilters()"
-                />
-              </div>
-            </div>
+      <!-- Search & Collapsible Filters Bar -->
+      <div class="dark-card p-3 mb-4">
+        <div class="d-flex flex-wrap align-items-center gap-2">
+          <div class="input-group flex-grow-1" style="min-width: 240px;">
+            <input
+              type="text"
+              class="form-control"
+              placeholder="Search by name, email, or job title..."
+              [(ngModel)]="search"
+              (keyup.enter)="applyFilters()"
+            />
+            <button type="button" class="btn btn-primary px-3" title="Search" (click)="applyFilters()">
+              <i class="bi bi-search"></i>
+            </button>
+          </div>
 
-            <div class="col-md-3">
-              <label class="form-label small fw-medium text-muted">Department</label>
+          <button
+            type="button"
+            class="btn btn-dark-ghost d-inline-flex align-items-center gap-2 px-3 py-2"
+            (click)="showFilters.set(!showFilters())"
+          >
+            <i class="bi bi-sliders2"></i>
+            <span>Filters</span>
+            @if (activeFilterCount() > 0) {
+              <span class="badge rounded-pill bg-primary">{{ activeFilterCount() }}</span>
+            }
+            <i class="bi" [class.bi-chevron-down]="!showFilters()" [class.bi-chevron-up]="showFilters()"></i>
+          </button>
+        </div>
+
+        @if (showFilters()) {
+          <div class="row g-3 mt-2 pt-3 border-top" style="border-color: var(--border-subtle) !important;">
+            <div class="col-md-4">
+              <label class="form-label small">Department</label>
               <select class="form-select" [(ngModel)]="department" (change)="applyFilters()">
                 <option value="">All Departments</option>
                 @for (dept of departments(); track dept) {
@@ -53,30 +88,32 @@ import { ErrorAlertComponent } from '../../shared/error-alert/error-alert.compon
               </select>
             </div>
 
-            <div class="col-md-2">
-              <label class="form-label small fw-medium text-muted">Status</label>
+            <div class="col-md-4">
+              <label class="form-label small">Status</label>
               <select class="form-select" [(ngModel)]="status" (change)="applyFilters()">
-                <option value="">All</option>
+                <option value="">All Statuses</option>
                 <option value="Active">Active</option>
                 <option value="Inactive">Inactive</option>
               </select>
             </div>
 
-            <div class="col-md-2 d-flex gap-2">
-              <button type="button" class="btn btn-primary flex-grow-1" (click)="applyFilters()">Filter</button>
-              <button type="button" class="btn btn-outline-secondary" title="Reset" (click)="resetFilters()">
-                <i class="bi bi-arrow-counterclockwise"></i>
+            <div class="col-md-4 d-flex align-items-end gap-2">
+              <button type="button" class="btn btn-primary flex-grow-1" (click)="applyFilters()">
+                Apply Filters
+              </button>
+              <button type="button" class="btn btn-dark-ghost px-3" title="Reset Filters" (click)="resetFilters()">
+                <i class="bi bi-arrow-counterclockwise me-1"></i>Reset
               </button>
             </div>
           </div>
-        </div>
+        }
       </div>
 
-      <!-- Table Card -->
-      <div class="card border-0 shadow-sm">
-        <div class="table-responsive">
-          <table class="table table-hover align-middle mb-0">
-            <thead class="table-light">
+      <!-- Data Table Card -->
+      <div class="dark-card">
+        <div class="table-responsive" style="overflow: visible;">
+          <table class="table lumina-table table-hover">
+            <thead>
               <tr>
                 <th>Employee</th>
                 <th>Job Title</th>
@@ -90,14 +127,15 @@ import { ErrorAlertComponent } from '../../shared/error-alert/error-alert.compon
             <tbody>
               @if (loading()) {
                 <tr>
-                  <td colspan="7" class="text-center py-5 text-muted">
-                    <div class="spinner-border spinner-border-sm me-2"></div>Loading employees...
+                  <td colspan="7" class="text-center py-5" style="color: #94a3b8;">
+                    <div class="spinner-border spinner-border-sm text-primary me-2"></div>
+                    Loading employees...
                   </td>
                 </tr>
               } @else if (pagedResult()?.items?.length === 0) {
                 <tr>
-                  <td colspan="7" class="text-center py-5 text-muted">
-                    <i class="bi bi-inbox fs-2 d-block mb-2"></i>
+                  <td colspan="7" class="text-center py-5" style="color: #94a3b8;">
+                    <i class="bi bi-inbox fs-2 d-block mb-2 opacity-50"></i>
                     No employees found matching your filters.
                   </td>
                 </tr>
@@ -105,46 +143,73 @@ import { ErrorAlertComponent } from '../../shared/error-alert/error-alert.compon
                 @for (emp of pagedResult()?.items ?? []; track emp.id) {
                   <tr>
                     <td>
-                      <div class="fw-semibold">{{ emp.fullName }}</div>
-                      <div class="small text-muted">{{ emp.email }}</div>
+                      <div class="d-flex align-items-center gap-3">
+                        <div class="avatar-circle">{{ getInitials(emp.fullName) }}</div>
+                        <div>
+                          <div class="fw-semibold text-white">{{ emp.fullName }}</div>
+                          <div class="small" style="color: #94a3b8;">{{ emp.email }}</div>
+                        </div>
+                      </div>
                     </td>
-                    <td>{{ emp.jobTitle }}</td>
-                    <td><span class="badge bg-light text-dark border">{{ emp.department }}</span></td>
-                    <td>{{ emp.hireDate | date: 'mediumDate' }}</td>
-                    <td class="text-end fw-medium">{{ emp.baseMonthlySalary | currency: 'USD':'symbol':'1.2-2' }}</td>
+                    <td class="text-light">{{ emp.jobTitle }}</td>
+                    <td>
+                      <span class="status-pill pill-dept">{{ emp.department }}</span>
+                    </td>
+                    <td style="color: #cbd5e1;">{{ emp.hireDate | date: 'mediumDate' }}</td>
+                    <td class="text-end fw-semibold text-white">
+                      {{ emp.baseMonthlySalary | currency: 'USD':'symbol':'1.2-2' }}
+                    </td>
                     <td class="text-center">
                       <span
-                        class="badge rounded-pill"
-                        [class.text-bg-success]="emp.status === 'Active'"
-                        [class.text-bg-secondary]="emp.status === 'Inactive'"
+                        class="status-pill"
+                        [class.pill-active]="emp.status === 'Active'"
+                        [class.pill-inactive]="emp.status === 'Inactive'"
                       >
+                        <i class="bi" [class.bi-check-circle-fill]="emp.status === 'Active'" [class.bi-pause-circle-fill]="emp.status === 'Inactive'"></i>
                         {{ emp.status }}
                       </span>
                     </td>
-                    <td class="text-end text-nowrap">
-                      <div class="btn-group btn-group-sm flex-nowrap">
-                        <a
-                          [routerLink]="['/employees', emp.id, 'payslip']"
-                          class="btn btn-outline-primary text-nowrap"
-                          title="View Payslip"
-                        >
-                          <i class="bi bi-receipt me-1"></i>Payslip
-                        </a>
-                        <a
-                          [routerLink]="['/employees', emp.id, 'edit']"
-                          class="btn btn-outline-secondary"
-                          title="Edit Employee"
-                        >
-                          <i class="bi bi-pencil"></i>
-                        </a>
+                    <td class="text-end">
+                      <div class="action-dropdown-wrapper" (click)="$event.stopPropagation()">
                         <button
                           type="button"
-                          class="btn btn-outline-danger"
-                          title="Delete Employee"
-                          (click)="confirmDelete(emp)"
+                          class="btn-row-action"
+                          [class.open]="openActionRowId() === emp.id"
+                          (click)="toggleActionMenu(emp.id)"
                         >
-                          <i class="bi bi-trash"></i>
+                          <span>Actions</span>
+                          <i class="bi" [class.bi-chevron-down]="openActionRowId() !== emp.id" [class.bi-chevron-up]="openActionRowId() === emp.id"></i>
                         </button>
+
+                        @if (openActionRowId() === emp.id) {
+                          <div class="action-dropdown-menu">
+                            <a
+                              [routerLink]="['/employees', emp.id, 'payslip']"
+                              class="action-menu-item"
+                              (click)="openActionRowId.set(null)"
+                            >
+                              <i class="bi bi-receipt text-info"></i>
+                              <span>View Payslip</span>
+                            </a>
+                            <a
+                              [routerLink]="['/employees', emp.id, 'edit']"
+                              class="action-menu-item"
+                              (click)="openActionRowId.set(null)"
+                            >
+                              <i class="bi bi-pencil-square text-primary"></i>
+                              <span>Edit Employee</span>
+                            </a>
+                            <div class="action-menu-divider"></div>
+                            <button
+                              type="button"
+                              class="action-menu-item danger"
+                              (click)="confirmDelete(emp)"
+                            >
+                              <i class="bi bi-trash3"></i>
+                              <span>Delete</span>
+                            </button>
+                          </div>
+                        }
                       </div>
                     </td>
                   </tr>
@@ -154,30 +219,93 @@ import { ErrorAlertComponent } from '../../shared/error-alert/error-alert.compon
           </table>
         </div>
 
-        <!-- Pagination Footer -->
+        <!-- Pagination & Page Size Footer (Lumina Style) -->
         @if (pagedResult(); as result) {
-          <div class="card-footer bg-white d-flex flex-wrap justify-content-between align-items-center gap-2 py-3">
-            <div class="small text-muted">
-              Showing <strong>{{ result.items.length }}</strong> of <strong>{{ result.totalCount }}</strong> employees
-              (Page {{ result.page }} of {{ result.totalPages || 1 }})
-            </div>
-            <div class="btn-group btn-group-sm">
+          <div class="p-3 border-top d-flex flex-wrap justify-content-between align-items-center gap-3" style="border-color: var(--border-subtle) !important;">
+            <div class="d-flex align-items-center gap-2">
               <button
                 type="button"
-                class="btn btn-outline-secondary"
+                class="page-circle-btn"
+                title="First Page"
+                [disabled]="!result.hasPreviousPage || loading()"
+                (click)="goToPage(1)"
+              >
+                <i class="bi bi-chevron-double-left"></i>
+              </button>
+              <button
+                type="button"
+                class="page-circle-btn"
+                title="Previous Page"
                 [disabled]="!result.hasPreviousPage || loading()"
                 (click)="goToPage(result.page - 1)"
               >
-                <i class="bi bi-chevron-left"></i> Previous
+                <i class="bi bi-chevron-left"></i>
               </button>
+
+              @for (p of pageNumbers(result.totalPages); track p) {
+                <button
+                  type="button"
+                  class="page-circle-btn"
+                  [class.active]="p === result.page"
+                  [disabled]="loading()"
+                  (click)="goToPage(p)"
+                >
+                  {{ p }}
+                </button>
+              }
+
               <button
                 type="button"
-                class="btn btn-outline-secondary"
+                class="page-circle-btn"
+                title="Next Page"
                 [disabled]="!result.hasNextPage || loading()"
                 (click)="goToPage(result.page + 1)"
               >
-                Next <i class="bi bi-chevron-right"></i>
+                <i class="bi bi-chevron-right"></i>
               </button>
+              <button
+                type="button"
+                class="page-circle-btn"
+                title="Last Page"
+                [disabled]="!result.hasNextPage || loading()"
+                (click)="goToPage(result.totalPages)"
+              >
+                <i class="bi bi-chevron-double-right"></i>
+              </button>
+
+              <span class="small ms-2 d-none d-sm-inline" style="color: #94a3b8;">
+                Showing <strong class="text-white">{{ result.items.length }}</strong> of
+                <strong class="text-white">{{ result.totalCount }}</strong>
+              </span>
+            </div>
+
+            <!-- Page Size Selector Dropdown -->
+            <div class="action-dropdown-wrapper" (click)="$event.stopPropagation()">
+              <button
+                type="button"
+                class="btn btn-primary btn-sm px-3 py-2 d-inline-flex align-items-center gap-2"
+                (click)="pageSizeMenuOpen.set(!pageSizeMenuOpen())"
+              >
+                <span>Page Size: {{ pageSize }}</span>
+                <i class="bi bi-chevron-down" style="font-size: 0.72rem;"></i>
+              </button>
+
+              @if (pageSizeMenuOpen()) {
+                <div class="action-dropdown-menu" style="min-width: 130px; bottom: calc(100% + 6px); top: auto;">
+                  @for (size of [5, 10, 25]; track size) {
+                    <button
+                      type="button"
+                      class="action-menu-item justify-content-between"
+                      (click)="changePageSize(size)"
+                    >
+                      <span>{{ size }} rows</span>
+                      @if (pageSize === size) {
+                        <i class="bi bi-check2 text-primary"></i>
+                      }
+                    </button>
+                  }
+                </div>
+              }
             </div>
           </div>
         }
@@ -189,21 +317,25 @@ import { ErrorAlertComponent } from '../../shared/error-alert/error-alert.compon
       <div class="modal-backdrop fade show"></div>
       <div class="modal fade show d-block" tabindex="-1" role="dialog">
         <div class="modal-dialog modal-dialog-centered">
-          <div class="modal-content border-0 shadow">
-            <div class="modal-header">
-              <h5 class="modal-title fw-bold">Delete Employee</h5>
-              <button type="button" class="btn-close" (click)="employeeToDelete.set(null)"></button>
+          <div class="modal-content dark-modal-content shadow-lg">
+            <div class="modal-header border-bottom" style="border-color: var(--border-subtle) !important;">
+              <h5 class="modal-title fw-bold text-white">
+                <i class="bi bi-exclamation-triangle-fill text-danger me-2"></i>Delete Employee
+              </h5>
+              <button type="button" class="btn-close btn-close-white" (click)="employeeToDelete.set(null)"></button>
             </div>
-            <div class="modal-body">
-              Are you sure you want to permanently delete <strong>{{ target.fullName }}</strong> ({{ target.email }})?
+            <div class="modal-body" style="color: #cbd5e1;">
+              Are you sure you want to permanently delete
+              <strong class="text-white">{{ target.fullName }}</strong>
+              (<span style="color: #94a3b8;">{{ target.email }}</span>)?
             </div>
-            <div class="modal-footer">
-              <button type="button" class="btn btn-outline-secondary" (click)="employeeToDelete.set(null)">Cancel</button>
+            <div class="modal-footer border-top" style="border-color: var(--border-subtle) !important;">
+              <button type="button" class="btn btn-dark-ghost" (click)="employeeToDelete.set(null)">Cancel</button>
               <button type="button" class="btn btn-danger" [disabled]="deleting()" (click)="executeDelete()">
                 @if (deleting()) {
                   <span class="spinner-border spinner-border-sm me-1"></span>Deleting...
                 } @else {
-                  Delete
+                  <i class="bi bi-trash3 me-1"></i>Delete
                 }
               </button>
             </div>
@@ -223,15 +355,57 @@ export class EmployeeListComponent implements OnInit {
   readonly apiError = signal<ParsedApiError | null>(null);
   readonly employeeToDelete = signal<Employee | null>(null);
 
+  readonly showFilters = signal(false);
+  readonly openActionRowId = signal<string | null>(null);
+  readonly pageSizeMenuOpen = signal(false);
+
   page = 1;
-  readonly pageSize = 5;
+  pageSize = 5;
   search = '';
   department = '';
   status: EmployeeStatus | '' = '';
 
+  @HostListener('document:click')
+  closeMenus(): void {
+    this.openActionRowId.set(null);
+    this.pageSizeMenuOpen.set(false);
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    this.openActionRowId.set(null);
+    this.pageSizeMenuOpen.set(false);
+    this.employeeToDelete.set(null);
+  }
+
   ngOnInit(): void {
     this.loadDepartments();
     this.loadEmployees();
+  }
+
+  toggleActionMenu(employeeId: string): void {
+    this.pageSizeMenuOpen.set(false);
+    this.openActionRowId.update((current) => (current === employeeId ? null : employeeId));
+  }
+
+  activeFilterCount(): number {
+    let count = 0;
+    if (this.department) count++;
+    if (this.status) count++;
+    return count;
+  }
+
+  pageNumbers(totalPages: number): number[] {
+    const count = Math.max(1, totalPages);
+    return Array.from({ length: count }, (_, i) => i + 1);
+  }
+
+  getInitials(fullName: string): string {
+    return fullName
+      .split(' ')
+      .slice(0, 2)
+      .map((p) => p[0]?.toUpperCase() ?? '')
+      .join('');
   }
 
   applyFilters(): void {
@@ -252,7 +426,15 @@ export class EmployeeListComponent implements OnInit {
     this.loadEmployees();
   }
 
+  changePageSize(size: number): void {
+    this.pageSize = size;
+    this.page = 1;
+    this.pageSizeMenuOpen.set(false);
+    this.loadEmployees();
+  }
+
   confirmDelete(employee: Employee): void {
+    this.openActionRowId.set(null);
     this.employeeToDelete.set(employee);
   }
 
@@ -278,6 +460,31 @@ export class EmployeeListComponent implements OnInit {
         this.apiError.set(parseApiError(err));
       }
     });
+  }
+
+  exportCsv(): void {
+    const items = this.pagedResult()?.items ?? [];
+    if (!items.length) return;
+
+    const header = ['Full Name', 'Email', 'Job Title', 'Department', 'Hire Date', 'Base Monthly Salary', 'Status'];
+    const rows = items.map((e) => [
+      `"${e.fullName.replace(/"/g, '""')}"`,
+      `"${e.email}"`,
+      `"${e.jobTitle.replace(/"/g, '""')}"`,
+      `"${e.department.replace(/"/g, '""')}"`,
+      e.hireDate,
+      e.baseMonthlySalary.toFixed(2),
+      e.status
+    ]);
+
+    const csv = [header.join(','), ...rows.map((r) => r.join(','))].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `employees-page-${this.page}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
   }
 
   private loadEmployees(): void {
@@ -308,7 +515,7 @@ export class EmployeeListComponent implements OnInit {
     this.employeeService.getDepartments().subscribe({
       next: (depts) => this.departments.set(depts),
       error: () => {
-        // Non-blocking: main list handles connection errors.
+        // Non-blocking
       }
     });
   }

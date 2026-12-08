@@ -20,196 +20,209 @@ function notFutureDateValidator(control: AbstractControl): ValidationErrors | nu
   standalone: true,
   imports: [ReactiveFormsModule, RouterLink, ErrorAlertComponent],
   template: `
-    <div class="container py-4">
-      <div class="row justify-content-center">
-        <div class="col-lg-8">
-          <div class="d-flex justify-content-between align-items-center mb-4">
-            <div>
-              <h1 class="h3 fw-bold mb-1">{{ isEditMode() ? 'Edit Employee' : 'Add New Employee' }}</h1>
-              <p class="text-muted small mb-0">All fields are validated on both client and server.</p>
-            </div>
-            <a routerLink="/employees" class="btn btn-outline-secondary btn-sm">
-              <i class="bi bi-arrow-left me-1"></i>Back to List
-            </a>
+    <div class="mx-auto" style="max-width: 860px;">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div class="d-flex align-items-center gap-3">
+          <div class="page-icon-tile">
+            <i class="bi" [class.bi-pencil-square]="isEditMode()" [class.bi-person-plus-fill]="!isEditMode()"></i>
           </div>
-
-          <app-error-alert [error]="apiError()" />
-
-          <div class="card border-0 shadow-sm">
-            <div class="card-body p-4">
-              @if (loadingEmployee()) {
-                <div class="text-center py-5 text-muted">
-                  <div class="spinner-border spinner-border-sm me-2"></div>Loading employee...
-                </div>
-              } @else {
-                <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
-                  <div class="row g-3">
-                    <div class="col-md-6">
-                      <label class="form-label fw-medium">Full Name *</label>
-                      <input
-                        type="text"
-                        class="form-control"
-                        formControlName="fullName"
-                        [class.is-invalid]="isInvalid('fullName')"
-                      />
-                      @if (isInvalid('fullName')) {
-                        <div class="invalid-feedback">
-                          @if (form.controls.fullName.errors?.['required']) { Full name is required. }
-                          @else if (form.controls.fullName.errors?.['maxlength']) { Maximum 100 characters allowed. }
-                        </div>
-                      }
-                    </div>
-
-                    <div class="col-md-6">
-                      <label class="form-label fw-medium">Email *</label>
-                      <input
-                        type="email"
-                        class="form-control"
-                        formControlName="email"
-                        [class.is-invalid]="isInvalid('email')"
-                      />
-                      @if (isInvalid('email')) {
-                        <div class="invalid-feedback">Please enter a valid email address.</div>
-                      }
-                    </div>
-
-                    <div class="col-md-6">
-                      <label class="form-label fw-medium">Job Title *</label>
-                      <input
-                        type="text"
-                        class="form-control"
-                        formControlName="jobTitle"
-                        [class.is-invalid]="isInvalid('jobTitle')"
-                      />
-                      @if (isInvalid('jobTitle')) {
-                        <div class="invalid-feedback">Job title is required.</div>
-                      }
-                    </div>
-
-                    <div class="col-md-6">
-                      <label class="form-label fw-medium">Department *</label>
-                      <input
-                        type="text"
-                        class="form-control"
-                        formControlName="department"
-                        [class.is-invalid]="isInvalid('department')"
-                      />
-                      @if (isInvalid('department')) {
-                        <div class="invalid-feedback">Department is required.</div>
-                      }
-                    </div>
-
-                    <div class="col-md-6">
-                      <label class="form-label fw-medium">Hire Date *</label>
-                      <input
-                        type="date"
-                        class="form-control"
-                        formControlName="hireDate"
-                        [max]="todayIso"
-                        [class.is-invalid]="isInvalid('hireDate')"
-                      />
-                      @if (isInvalid('hireDate')) {
-                        <div class="invalid-feedback">
-                          @if (form.controls.hireDate.errors?.['required']) { Hire date is required. }
-                          @else if (form.controls.hireDate.errors?.['futureDate']) { Hire date cannot be in the future. }
-                        </div>
-                      }
-                    </div>
-
-                    <div class="col-md-6">
-                      <label class="form-label fw-medium">Status *</label>
-                      <select class="form-select" formControlName="status">
-                        <option value="Active">Active</option>
-                        <option value="Inactive">Inactive</option>
-                      </select>
-                    </div>
-
-                    <div class="col-12"><hr class="my-2" /><h6 class="text-muted mb-0">Compensation &amp; Deductions</h6></div>
-
-                    <div class="col-md-6">
-                      <label class="form-label fw-medium">Base Monthly Salary *</label>
-                      <div class="input-group">
-                        <span class="input-group-text">$</span>
-                        <input
-                          type="number"
-                          step="0.01"
-                          class="form-control"
-                          formControlName="baseMonthlySalary"
-                          [class.is-invalid]="isInvalid('baseMonthlySalary')"
-                        />
-                        @if (isInvalid('baseMonthlySalary')) {
-                          <div class="invalid-feedback">Base monthly salary must be greater than 0.</div>
-                        }
-                      </div>
-                    </div>
-
-                    <div class="col-md-6">
-                      <label class="form-label fw-medium">Transport Allowance</label>
-                      <div class="input-group">
-                        <span class="input-group-text">$</span>
-                        <input
-                          type="number"
-                          step="0.01"
-                          class="form-control"
-                          formControlName="transportAllowance"
-                          [class.is-invalid]="isInvalid('transportAllowance')"
-                        />
-                        @if (isInvalid('transportAllowance')) {
-                          <div class="invalid-feedback">Cannot be negative.</div>
-                        }
-                      </div>
-                    </div>
-
-                    <div class="col-md-6">
-                      <label class="form-label fw-medium">Housing Allowance</label>
-                      <div class="input-group">
-                        <span class="input-group-text">$</span>
-                        <input
-                          type="number"
-                          step="0.01"
-                          class="form-control"
-                          formControlName="housingAllowance"
-                          [class.is-invalid]="isInvalid('housingAllowance')"
-                        />
-                        @if (isInvalid('housingAllowance')) {
-                          <div class="invalid-feedback">Cannot be negative.</div>
-                        }
-                      </div>
-                    </div>
-
-                    <div class="col-md-6">
-                      <label class="form-label fw-medium">Other Deductions</label>
-                      <div class="input-group">
-                        <span class="input-group-text">$</span>
-                        <input
-                          type="number"
-                          step="0.01"
-                          class="form-control"
-                          formControlName="otherDeductions"
-                          [class.is-invalid]="isInvalid('otherDeductions')"
-                        />
-                        @if (isInvalid('otherDeductions')) {
-                          <div class="invalid-feedback">Cannot be negative.</div>
-                        }
-                      </div>
-                    </div>
-                  </div>
-
-                  <div class="d-flex justify-content-end gap-2 mt-4">
-                    <a routerLink="/employees" class="btn btn-outline-secondary">Cancel</a>
-                    <button type="submit" class="btn btn-primary px-4" [disabled]="saving()">
-                      @if (saving()) {
-                        <span class="spinner-border spinner-border-sm me-2"></span>Saving...
-                      } @else {
-                        <i class="bi bi-check-lg me-1"></i>{{ isEditMode() ? 'Save Changes' : 'Create Employee' }}
-                      }
-                    </button>
-                  </div>
-                </form>
-              }
-            </div>
+          <div>
+            <h1 class="h4 fw-bold text-white mb-0">{{ isEditMode() ? 'Edit Employee' : 'Add New Employee' }}</h1>
+            <p class="small mb-0" style="color: #94a3b8;">Validated on both client and server (RFC 7807).</p>
           </div>
         </div>
+        <a routerLink="/employees" class="btn btn-dark-ghost btn-sm px-3 py-2">
+          <i class="bi bi-arrow-left me-1"></i>Back to Employees
+        </a>
+      </div>
+
+      <app-error-alert [error]="apiError()" />
+
+      <div class="dark-card p-4">
+        @if (loadingEmployee()) {
+          <div class="text-center py-5" style="color: #94a3b8;">
+            <div class="spinner-border spinner-border-sm text-primary me-2"></div>Loading employee...
+          </div>
+        } @else {
+          <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+            <div class="text-uppercase fw-semibold small mb-3" style="color: #818cf8; letter-spacing: 0.06em;">
+              Employee Profile
+            </div>
+
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label class="form-label">Full Name *</label>
+                <input
+                  type="text"
+                  class="form-control"
+                  formControlName="fullName"
+                  placeholder="e.g. Sara Ahmed"
+                  [class.is-invalid]="isInvalid('fullName')"
+                />
+                @if (isInvalid('fullName')) {
+                  <div class="invalid-feedback">
+                    @if (form.controls.fullName.errors?.['required']) { Full name is required. }
+                    @else if (form.controls.fullName.errors?.['maxlength']) { Maximum 100 characters allowed. }
+                  </div>
+                }
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label">Email *</label>
+                <input
+                  type="email"
+                  class="form-control"
+                  formControlName="email"
+                  placeholder="name@interface.com"
+                  [class.is-invalid]="isInvalid('email')"
+                />
+                @if (isInvalid('email')) {
+                  <div class="invalid-feedback">Please enter a valid email address.</div>
+                }
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label">Job Title *</label>
+                <input
+                  type="text"
+                  class="form-control"
+                  formControlName="jobTitle"
+                  placeholder="e.g. Senior Engineer"
+                  [class.is-invalid]="isInvalid('jobTitle')"
+                />
+                @if (isInvalid('jobTitle')) {
+                  <div class="invalid-feedback">Job title is required.</div>
+                }
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label">Department *</label>
+                <input
+                  type="text"
+                  class="form-control"
+                  formControlName="department"
+                  placeholder="e.g. Engineering"
+                  [class.is-invalid]="isInvalid('department')"
+                />
+                @if (isInvalid('department')) {
+                  <div class="invalid-feedback">Department is required.</div>
+                }
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label">Hire Date *</label>
+                <input
+                  type="date"
+                  class="form-control"
+                  formControlName="hireDate"
+                  [max]="todayIso"
+                  [class.is-invalid]="isInvalid('hireDate')"
+                />
+                @if (isInvalid('hireDate')) {
+                  <div class="invalid-feedback">
+                    @if (form.controls.hireDate.errors?.['required']) { Hire date is required. }
+                    @else if (form.controls.hireDate.errors?.['futureDate']) { Hire date cannot be in the future. }
+                  </div>
+                }
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label">Status *</label>
+                <select class="form-select" formControlName="status">
+                  <option value="Active">Active</option>
+                  <option value="Inactive">Inactive</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="my-4 border-top" style="border-color: var(--border-subtle) !important;"></div>
+
+            <div class="text-uppercase fw-semibold small mb-3" style="color: #34d399; letter-spacing: 0.06em;">
+              Compensation &amp; Deductions
+            </div>
+
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label class="form-label">Base Monthly Salary *</label>
+                <div class="input-group">
+                  <span class="input-group-text">$</span>
+                  <input
+                    type="number"
+                    step="0.01"
+                    class="form-control"
+                    formControlName="baseMonthlySalary"
+                    [class.is-invalid]="isInvalid('baseMonthlySalary')"
+                  />
+                  @if (isInvalid('baseMonthlySalary')) {
+                    <div class="invalid-feedback">Base monthly salary must be greater than 0.</div>
+                  }
+                </div>
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label">Transport Allowance</label>
+                <div class="input-group">
+                  <span class="input-group-text">$</span>
+                  <input
+                    type="number"
+                    step="0.01"
+                    class="form-control"
+                    formControlName="transportAllowance"
+                    [class.is-invalid]="isInvalid('transportAllowance')"
+                  />
+                  @if (isInvalid('transportAllowance')) {
+                    <div class="invalid-feedback">Cannot be negative.</div>
+                  }
+                </div>
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label">Housing Allowance</label>
+                <div class="input-group">
+                  <span class="input-group-text">$</span>
+                  <input
+                    type="number"
+                    step="0.01"
+                    class="form-control"
+                    formControlName="housingAllowance"
+                    [class.is-invalid]="isInvalid('housingAllowance')"
+                  />
+                  @if (isInvalid('housingAllowance')) {
+                    <div class="invalid-feedback">Cannot be negative.</div>
+                  }
+                </div>
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label">Other Deductions</label>
+                <div class="input-group">
+                  <span class="input-group-text">$</span>
+                  <input
+                    type="number"
+                    step="0.01"
+                    class="form-control"
+                    formControlName="otherDeductions"
+                    [class.is-invalid]="isInvalid('otherDeductions')"
+                  />
+                  @if (isInvalid('otherDeductions')) {
+                    <div class="invalid-feedback">Cannot be negative.</div>
+                  }
+                </div>
+              </div>
+            </div>
+
+            <div class="d-flex justify-content-end gap-2 mt-4 pt-3 border-top" style="border-color: var(--border-subtle) !important;">
+              <a routerLink="/employees" class="btn btn-dark-ghost px-3">Cancel</a>
+              <button type="submit" class="btn btn-primary px-4" [disabled]="saving()">
+                @if (saving()) {
+                  <span class="spinner-border spinner-border-sm me-2"></span>Saving...
+                } @else {
+                  <i class="bi bi-check-lg me-1"></i>{{ isEditMode() ? 'Save Changes' : 'Create Employee' }}
+                }
+              </button>
+            </div>
+          </form>
+        }
       </div>
     </div>
   `
