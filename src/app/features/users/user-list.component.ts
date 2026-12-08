@@ -32,7 +32,7 @@ import { PaginationComponent } from '../../shared/pagination/pagination.componen
 
       <app-error-alert [error]="apiError()" />
 
-      <!-- Search Bar -->
+      <!-- Search & Role Filter -->
       <div class="dark-card p-3 mb-4">
         <div class="row g-2 align-items-center">
           <div class="col-md-7">
@@ -52,6 +52,7 @@ import { PaginationComponent } from '../../shared/pagination/pagination.componen
           <div class="col-md-3">
             <select class="form-select" [(ngModel)]="roleFilter" (change)="applyFilters()">
               <option value="">All Roles</option>
+              <option value="Unassigned">Unassigned</option>
               @for (r of roles(); track r.id) {
                 <option [value]="r.name">{{ r.name }}</option>
               }
@@ -65,7 +66,7 @@ import { PaginationComponent } from '../../shared/pagination/pagination.componen
         </div>
       </div>
 
-      <!-- Users Table -->
+      <!-- Users Data Grid -->
       <div class="dark-card">
         <div class="table-responsive" style="overflow: visible;">
           <table class="table lumina-table table-hover">
@@ -100,8 +101,14 @@ import { PaginationComponent } from '../../shared/pagination/pagination.componen
                     </td>
                     <td class="text-light">{{ u.email }}</td>
                     <td>
-                      <span class="status-pill" [class.pill-dept]="u.role === 'HR'" [class.pill-active]="u.role !== 'HR'">
-                        <i class="bi bi-shield-check"></i>{{ u.role }}
+                      <span
+                        class="status-pill"
+                        [class.pill-dept]="u.role === 'HR'"
+                        [class.pill-active]="u.role !== 'HR' && u.role !== 'Unassigned'"
+                        [class.pill-inactive]="u.role === 'Unassigned'"
+                      >
+                        <i class="bi" [class.bi-shield-check]="u.role !== 'Unassigned'" [class.bi-shield-slash]="u.role === 'Unassigned'"></i>
+                        {{ u.role }}
                       </span>
                     </td>
                     <td class="small" style="color: var(--text-secondary);">{{ u.createdAtUtc | date: 'mediumDate' }}</td>
@@ -114,12 +121,54 @@ import { PaginationComponent } from '../../shared/pagination/pagination.componen
                           (click)="toggleMenu(u.id)"
                         >
                           <span>Actions</span>
-                          <i class="bi bi-chevron-down"></i>
+                          <i class="bi" [class.bi-chevron-down]="openRowId() !== u.id" [class.bi-chevron-up]="openRowId() === u.id"></i>
                         </button>
                         @if (openRowId() === u.id) {
-                          <div class="action-dropdown-menu" style="min-width: 150px;">
-                            <button type="button" class="action-menu-item danger" (click)="deleteUser(u)">
-                              <i class="bi bi-trash3"></i><span>Delete</span>
+                          <div class="action-dropdown-menu" style="min-width: 205px;">
+                            <a
+                              [routerLink]="['/users', u.id, 'edit']"
+                              class="action-menu-item"
+                              (click)="openRowId.set(null)"
+                            >
+                              <i class="bi bi-pencil-square text-primary"></i>
+                              <span>Edit User</span>
+                            </a>
+
+                            <div class="action-menu-divider"></div>
+                            <div class="px-3 py-1" style="font-size: 0.7rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em;">
+                              Assign Role
+                            </div>
+                            @for (r of roles(); track r.id) {
+                              <button
+                                type="button"
+                                class="action-menu-item justify-content-between"
+                                (click)="assignRole(u, r.name)"
+                              >
+                                <span class="d-flex align-items-center gap-2">
+                                  <i class="bi bi-shield-plus text-info"></i>
+                                  <span>{{ r.name }}</span>
+                                </span>
+                                @if (u.role === r.name) {
+                                  <i class="bi bi-check2 text-success"></i>
+                                }
+                              </button>
+                            }
+
+                            @if (u.role !== 'Unassigned') {
+                              <button
+                                type="button"
+                                class="action-menu-item"
+                                style="color: #fbbf24;"
+                                (click)="assignRole(u, null)"
+                              >
+                                <i class="bi bi-shield-minus"></i>
+                                <span>Remove Role</span>
+                              </button>
+                            }
+
+                            <div class="action-menu-divider"></div>
+                            <button type="button" class="action-menu-item danger" (click)="confirmDelete(u)">
+                              <i class="bi bi-trash3"></i><span>Delete User</span>
                             </button>
                           </div>
                         }
@@ -145,6 +194,33 @@ import { PaginationComponent } from '../../shared/pagination/pagination.componen
         }
       </div>
     </div>
+
+    <!-- Delete Confirmation Modal -->
+    @if (userToDelete(); as target) {
+      <div class="modal-backdrop fade show"></div>
+      <div class="modal fade show d-block" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+          <div class="modal-content dark-modal-content shadow-lg">
+            <div class="modal-header border-bottom" style="border-color: var(--border-subtle) !important;">
+              <h5 class="modal-title fw-bold text-white">
+                <i class="bi bi-exclamation-triangle-fill text-danger me-2"></i>Delete User
+              </h5>
+              <button type="button" class="btn-close btn-close-white" (click)="userToDelete.set(null)"></button>
+            </div>
+            <div class="modal-body" style="color: var(--text-secondary);">
+              Are you sure you want to delete <strong class="text-white">{{ target.fullName }}</strong> ({{ target.email }})?
+            </div>
+            <div class="modal-footer border-top" style="border-color: var(--border-subtle) !important;">
+              <button type="button" class="btn btn-dark-ghost" (click)="userToDelete.set(null)">Cancel</button>
+              <button type="button" class="btn btn-danger" [disabled]="deleting()" (click)="executeDelete()">
+                @if (deleting()) { <span class="spinner-border spinner-border-sm me-1"></span> }
+                Delete
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    }
   `
 })
 export class UserListComponent implements OnInit {
@@ -155,8 +231,10 @@ export class UserListComponent implements OnInit {
   readonly pagedResult = signal<PagedResult<UserItem> | null>(null);
   readonly roles = signal<RoleItem[]>([]);
   readonly loading = signal(false);
+  readonly deleting = signal(false);
   readonly apiError = signal<ParsedApiError | null>(null);
   readonly openRowId = signal<string | null>(null);
+  readonly userToDelete = signal<UserItem | null>(null);
 
   page = 1;
   pageSize = 10;
@@ -166,6 +244,12 @@ export class UserListComponent implements OnInit {
   @HostListener('document:click')
   closeMenus(): void {
     this.openRowId.set(null);
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    this.openRowId.set(null);
+    this.userToDelete.set(null);
   }
 
   ngOnInit(): void {
@@ -204,17 +288,44 @@ export class UserListComponent implements OnInit {
     this.loadUsers();
   }
 
-  deleteUser(user: UserItem): void {
+  assignRole(user: UserItem, roleName: string | null): void {
     this.openRowId.set(null);
-    this.usersService.delete(user.id).subscribe({
+    this.usersService.assignRole(user.id, roleName).subscribe({
       next: () => {
-        this.toast.show(`Deleted user ${user.email}.`, 'info');
+        this.toast.show(
+          roleName ? `Assigned role '${roleName}' to ${user.fullName}.` : `Removed role from ${user.fullName}.`,
+          'success'
+        );
+        this.loadUsers();
+      },
+      error: (err) => this.apiError.set(parseApiError(err))
+    });
+  }
+
+  confirmDelete(user: UserItem): void {
+    this.openRowId.set(null);
+    this.userToDelete.set(user);
+  }
+
+  executeDelete(): void {
+    const target = this.userToDelete();
+    if (!target) return;
+    this.deleting.set(true);
+    this.usersService.delete(target.id).subscribe({
+      next: () => {
+        this.deleting.set(false);
+        this.userToDelete.set(null);
+        this.toast.show(`Deleted user ${target.email}.`, 'info');
         if ((this.pagedResult()?.items.length ?? 0) <= 1 && this.page > 1) {
           this.page--;
         }
         this.loadUsers();
       },
-      error: (err) => this.apiError.set(parseApiError(err))
+      error: (err) => {
+        this.deleting.set(false);
+        this.userToDelete.set(null);
+        this.apiError.set(parseApiError(err));
+      }
     });
   }
 

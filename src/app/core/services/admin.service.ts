@@ -8,13 +8,14 @@ import {
   SaveRoleRequest,
   SystemSettings,
   UpdateSystemSettingsRequest,
+  UpdateUserRequest,
   UserItem
 } from '../models/api.models';
 import { environment } from '../../../environments/environment';
 import { BaseResourceService } from './base-resource.service';
 
 @Injectable({ providedIn: 'root' })
-export class UsersService extends BaseResourceService<UserItem, CreateUserRequest> {
+export class UsersService extends BaseResourceService<UserItem, CreateUserRequest, UpdateUserRequest> {
   constructor() {
     super(inject(HttpClient), 'users');
   }
@@ -24,6 +25,10 @@ export class UsersService extends BaseResourceService<UserItem, CreateUserReques
     if (search?.trim()) params = params.set('search', search.trim());
     if (role?.trim()) params = params.set('role', role.trim());
     return this.getPaged(params);
+  }
+
+  assignRole(id: string, role: string | null): Observable<UserItem> {
+    return this.http.patch<UserItem>(`${this.resourceUrl}/${id}/role`, { role });
   }
 }
 

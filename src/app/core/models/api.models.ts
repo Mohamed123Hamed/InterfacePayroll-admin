@@ -80,6 +80,14 @@ export interface CreateUserRequest {
   employeeId?: string | null;
 }
 
+export interface UpdateUserRequest {
+  fullName: string;
+  email: string;
+  role: string;
+  newPassword?: string | null;
+  employeeId?: string | null;
+}
+
 export interface RoleItem {
   id: string;
   name: string;

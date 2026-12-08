@@ -15,6 +15,7 @@ export const routes: Routes = [
   { path: 'login', component: LoginComponent },
   { path: 'users', component: UserListComponent, canActivate: [hrGuard] },
   { path: 'users/new', component: UserFormComponent, canActivate: [hrGuard] },
+  { path: 'users/:id/edit', component: UserFormComponent, canActivate: [hrGuard] },
   { path: 'roles', component: RoleListComponent, canActivate: [hrGuard] },
   { path: 'roles/new', component: RoleFormComponent, canActivate: [hrGuard] },
   { path: 'roles/:id/edit', component: RoleFormComponent, canActivate: [hrGuard] },

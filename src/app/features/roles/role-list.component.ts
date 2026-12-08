@@ -1,14 +1,18 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, HostListener, OnInit, computed, inject, signal } from '@angular/core';
+import { DatePipe } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { RolesService } from '../../core/services/admin.service';
+import { ToastService } from '../../core/services/toast.service';
 import { parseApiError } from '../../core/services/api-error.util';
 import { ParsedApiError, RoleItem } from '../../core/models/api.models';
 import { ErrorAlertComponent } from '../../shared/error-alert/error-alert.component';
+import { PaginationComponent } from '../../shared/pagination/pagination.component';
 
 @Component({
   selector: 'app-role-list',
   standalone: true,
-  imports: [RouterLink, ErrorAlertComponent],
+  imports: [DatePipe, FormsModule, RouterLink, ErrorAlertComponent, PaginationComponent],
   template: `
     <div>
       <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
@@ -16,7 +20,7 @@ import { ErrorAlertComponent } from '../../shared/error-alert/error-alert.compon
           <div class="page-icon-tile"><i class="bi bi-shield-lock-fill"></i></div>
           <div>
             <h1 class="h4 fw-bold text-white mb-0">Roles &amp; Permissions</h1>
-            <p class="small mb-0" style="color: var(--text-secondary);">Configure role-based access control (RBAC) policies.</p>
+            <p class="small mb-0" style="color: var(--text-secondary);">Manage system roles and granular RBAC permissions.</p>
           </div>
         </div>
 
@@ -28,53 +32,252 @@ import { ErrorAlertComponent } from '../../shared/error-alert/error-alert.compon
 
       <app-error-alert [error]="apiError()" />
 
-      @if (loading()) {
-        <div class="dark-card p-5 text-center" style="color: var(--text-secondary);">
-          <div class="spinner-border spinner-border-sm text-primary me-2"></div>Loading roles...
-        </div>
-      } @else {
-        <div class="row g-4">
-          @for (role of roles(); track role.id) {
-            <div class="col-lg-6">
-              <div class="dark-card p-4 h-100 d-flex flex-column">
-                <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
-                  <div>
-                    <h2 class="h5 fw-bold text-white mb-1">{{ role.name }}</h2>
-                    <p class="small mb-0" style="color: var(--text-secondary);">{{ role.description }}</p>
-                  </div>
-                  <a [routerLink]="['/roles', role.id, 'edit']" class="btn btn-dark-ghost btn-sm px-3">
-                    <i class="bi bi-sliders me-1"></i>Edit
-                  </a>
-                </div>
-
-                <div class="mt-3 pt-3 border-top" style="border-color: var(--border-subtle) !important;">
-                  <div class="small fw-semibold mb-2 text-light">
-                    Assigned Permissions ({{ role.permissions.length }})
-                  </div>
-                  <div class="d-flex flex-wrap gap-2">
-                    @for (perm of role.permissions; track perm) {
-                      <span class="status-pill pill-dept py-1 px-2" style="font-size: 0.74rem;">
-                        <i class="bi bi-key"></i>{{ perm }}
-                      </span>
-                    }
-                  </div>
-                </div>
-              </div>
+      <!-- Search Bar -->
+      <div class="dark-card p-3 mb-4">
+        <div class="row g-2 align-items-center">
+          <div class="col-md-10">
+            <div class="input-group">
+              <input
+                type="text"
+                class="form-control"
+                placeholder="Search roles by name, description, or permission..."
+                [ngModel]="search()"
+                (ngModelChange)="onSearch($event)"
+              />
+              <span class="btn btn-primary px-3"><i class="bi bi-search"></i></span>
             </div>
-          }
+          </div>
+          <div class="col-md-2">
+            <button type="button" class="btn btn-dark-ghost w-100" (click)="resetSearch()">
+              <i class="bi bi-arrow-counterclockwise me-1"></i>Reset
+            </button>
+          </div>
         </div>
-      }
+      </div>
+
+      <!-- Roles Standard Lumina Data Grid -->
+      <div class="dark-card">
+        <div class="table-responsive" style="overflow: visible;">
+          <table class="table lumina-table table-hover">
+            <thead>
+              <tr>
+                <th>Role Name</th>
+                <th>Description</th>
+                <th>Permissions</th>
+                <th>Created At</th>
+                <th class="text-end">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              @if (loading()) {
+                <tr>
+                  <td colspan="5" class="text-center py-5" style="color: var(--text-secondary);">
+                    <div class="spinner-border spinner-border-sm text-primary me-2"></div>Loading roles...
+                  </td>
+                </tr>
+              } @else if (pagedRoles().length === 0) {
+                <tr>
+                  <td colspan="5" class="text-center py-5" style="color: var(--text-secondary);">No roles found.</td>
+                </tr>
+              } @else {
+                @for (role of pagedRoles(); track role.id) {
+                  <tr>
+                    <td>
+                      <div class="d-flex align-items-center gap-2">
+                        <span class="status-pill" [class.pill-dept]="role.name === 'HR'" [class.pill-active]="role.name !== 'HR'">
+                          <i class="bi bi-shield-check"></i>{{ role.name }}
+                        </span>
+                      </div>
+                    </td>
+                    <td class="small text-light" style="max-width: 300px;">{{ role.description }}</td>
+                    <td>
+                      <div class="d-flex flex-wrap gap-1">
+                        @for (perm of role.permissions.slice(0, 3); track perm) {
+                          <span class="badge bg-dark border border-secondary text-info" style="font-size: 0.7rem;">{{ perm }}</span>
+                        }
+                        @if (role.permissions.length > 3) {
+                          <span class="badge bg-primary" style="font-size: 0.7rem;">+{{ role.permissions.length - 3 }} more</span>
+                        }
+                      </div>
+                    </td>
+                    <td class="small" style="color: var(--text-secondary);">{{ role.createdAtUtc | date: 'mediumDate' }}</td>
+                    <td class="text-end">
+                      <div class="action-dropdown-wrapper" (click)="$event.stopPropagation()">
+                        <button
+                          type="button"
+                          class="btn-row-action"
+                          [class.open]="openRowId() === role.id"
+                          (click)="toggleMenu(role.id)"
+                        >
+                          <span>Actions</span>
+                          <i class="bi" [class.bi-chevron-down]="openRowId() !== role.id" [class.bi-chevron-up]="openRowId() === role.id"></i>
+                        </button>
+                        @if (openRowId() === role.id) {
+                          <div class="action-dropdown-menu" style="min-width: 185px;">
+                            <a
+                              [routerLink]="['/roles', role.id, 'edit']"
+                              class="action-menu-item"
+                              (click)="openRowId.set(null)"
+                            >
+                              <i class="bi bi-sliders text-primary"></i>
+                              <span>Edit &amp; Permissions</span>
+                            </a>
+                            <div class="action-menu-divider"></div>
+                            <button
+                              type="button"
+                              class="action-menu-item danger"
+                              (click)="confirmDelete(role)"
+                            >
+                              <i class="bi bi-trash3"></i>
+                              <span>Delete Role</span>
+                            </button>
+                          </div>
+                        }
+                      </div>
+                    </td>
+                  </tr>
+                }
+              }
+            </tbody>
+          </table>
+        </div>
+
+        <app-pagination
+          [page]="page()"
+          [pageSize]="pageSize()"
+          [totalCount]="filteredRoles().length"
+          [totalPages]="totalPages()"
+          [loading]="loading()"
+          (pageChange)="page.set($event)"
+          (pageSizeChange)="changePageSize($event)"
+        />
+      </div>
     </div>
+
+    <!-- Delete Confirmation Modal -->
+    @if (roleToDelete(); as target) {
+      <div class="modal-backdrop fade show"></div>
+      <div class="modal fade show d-block" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+          <div class="modal-content dark-modal-content shadow-lg">
+            <div class="modal-header border-bottom" style="border-color: var(--border-subtle) !important;">
+              <h5 class="modal-title fw-bold text-white">
+                <i class="bi bi-exclamation-triangle-fill text-danger me-2"></i>Delete Role
+              </h5>
+              <button type="button" class="btn-close btn-close-white" (click)="roleToDelete.set(null)"></button>
+            </div>
+            <div class="modal-body" style="color: var(--text-secondary);">
+              Are you sure you want to delete the role <strong class="text-white">{{ target.name }}</strong>?
+            </div>
+            <div class="modal-footer border-top" style="border-color: var(--border-subtle) !important;">
+              <button type="button" class="btn btn-dark-ghost" (click)="roleToDelete.set(null)">Cancel</button>
+              <button type="button" class="btn btn-danger" [disabled]="deleting()" (click)="executeDelete()">
+                @if (deleting()) { <span class="spinner-border spinner-border-sm me-1"></span> }
+                Delete
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    }
   `
 })
 export class RoleListComponent implements OnInit {
   private readonly rolesService = inject(RolesService);
+  private readonly toast = inject(ToastService);
 
   readonly roles = signal<RoleItem[]>([]);
   readonly loading = signal(false);
+  readonly deleting = signal(false);
   readonly apiError = signal<ParsedApiError | null>(null);
+  readonly openRowId = signal<string | null>(null);
+  readonly roleToDelete = signal<RoleItem | null>(null);
+
+  readonly search = signal('');
+  readonly page = signal(1);
+  readonly pageSize = signal(10);
+
+  readonly filteredRoles = computed(() => {
+    const term = this.search().trim().toLowerCase();
+    if (!term) return this.roles();
+    return this.roles().filter(
+      (r) =>
+        r.name.toLowerCase().includes(term) ||
+        r.description.toLowerCase().includes(term) ||
+        r.permissions.some((p) => p.toLowerCase().includes(term))
+    );
+  });
+
+  readonly totalPages = computed(() =>
+    Math.max(1, Math.ceil(this.filteredRoles().length / this.pageSize()))
+  );
+
+  readonly pagedRoles = computed(() => {
+    const start = (this.page() - 1) * this.pageSize();
+    return this.filteredRoles().slice(start, start + this.pageSize());
+  });
+
+  @HostListener('document:click')
+  closeMenus(): void {
+    this.openRowId.set(null);
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    this.openRowId.set(null);
+    this.roleToDelete.set(null);
+  }
 
   ngOnInit(): void {
+    this.loadRoles();
+  }
+
+  onSearch(val: string): void {
+    this.search.set(val);
+    this.page.set(1);
+  }
+
+  resetSearch(): void {
+    this.search.set('');
+    this.page.set(1);
+  }
+
+  changePageSize(size: number): void {
+    this.pageSize.set(size);
+    this.page.set(1);
+  }
+
+  toggleMenu(id: string): void {
+    this.openRowId.update((curr) => (curr === id ? null : id));
+  }
+
+  confirmDelete(role: RoleItem): void {
+    this.openRowId.set(null);
+    this.roleToDelete.set(role);
+  }
+
+  executeDelete(): void {
+    const target = this.roleToDelete();
+    if (!target) return;
+    this.deleting.set(true);
+    this.apiError.set(null);
+
+    this.rolesService.delete(target.id).subscribe({
+      next: () => {
+        this.deleting.set(false);
+        this.roleToDelete.set(null);
+        this.toast.show(`Deleted role '${target.name}'.`, 'info');
+        this.loadRoles();
+      },
+      error: (err) => {
+        this.deleting.set(false);
+        this.roleToDelete.set(null);
+        this.apiError.set(parseApiError(err));
+      }
+    });
+  }
+
+  private loadRoles(): void {
     this.loading.set(true);
     this.rolesService.getAll().subscribe({
       next: (r) => {
