@@ -6,12 +6,13 @@ import { ToastService } from '../../core/services/toast.service';
 import { parseApiError } from '../../core/services/api-error.util';
 import { ParsedApiError, RoleItem } from '../../core/models/api.models';
 import { ErrorAlertComponent } from '../../shared/error-alert/error-alert.component';
+import { FieldErrorComponent } from '../../shared/field-error/field-error.component';
 
 @Component({
   selector: 'app-user-form',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, RouterLink, ErrorAlertComponent],
+  imports: [ReactiveFormsModule, RouterLink, ErrorAlertComponent, FieldErrorComponent],
   template: `
     <div class="mx-auto" style="max-width: 780px;">
       <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
@@ -54,9 +55,7 @@ import { ErrorAlertComponent } from '../../shared/error-alert/error-alert.compon
                   placeholder="e.g. Nadia Samir"
                   [class.is-invalid]="isInvalid('fullName')"
                 />
-                @if (isInvalid('fullName')) {
-                  <div class="invalid-feedback">Full name is required (max 100 chars).</div>
-                }
+                <app-field-error [control]="form.controls.fullName" label="Full name" />
               </div>
 
               <div class="col-md-6">
@@ -68,9 +67,7 @@ import { ErrorAlertComponent } from '../../shared/error-alert/error-alert.compon
                   placeholder="name@interface.com"
                   [class.is-invalid]="isInvalid('email')"
                 />
-                @if (isInvalid('email')) {
-                  <div class="invalid-feedback">Please enter a valid email address.</div>
-                }
+                <app-field-error [control]="form.controls.email" label="Email" />
               </div>
 
               <div class="col-md-6">
@@ -84,9 +81,7 @@ import { ErrorAlertComponent } from '../../shared/error-alert/error-alert.compon
                   [placeholder]="isEditMode() ? 'Leave blank to keep current password' : 'Enter a strong password'"
                   [class.is-invalid]="isInvalid('password')"
                 />
-                @if (isInvalid('password')) {
-                  <div class="invalid-feedback">Password must be at least 6 characters.</div>
-                }
+                <app-field-error [control]="form.controls.password" label="Password" />
               </div>
 
               <div class="col-md-6">

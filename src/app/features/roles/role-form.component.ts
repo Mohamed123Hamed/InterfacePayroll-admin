@@ -6,12 +6,13 @@ import { ToastService } from '../../core/services/toast.service';
 import { parseApiError } from '../../core/services/api-error.util';
 import { ParsedApiError } from '../../core/models/api.models';
 import { ErrorAlertComponent } from '../../shared/error-alert/error-alert.component';
+import { FieldErrorComponent } from '../../shared/field-error/field-error.component';
 
 @Component({
   selector: 'app-role-form',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, RouterLink, ErrorAlertComponent],
+  imports: [ReactiveFormsModule, RouterLink, ErrorAlertComponent, FieldErrorComponent],
   template: `
     <div class="mx-auto" style="max-width: 780px;">
       <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
@@ -52,9 +53,7 @@ import { ErrorAlertComponent } from '../../shared/error-alert/error-alert.compon
                   placeholder="e.g. PayrollManager"
                   [class.is-invalid]="isInvalid('name')"
                 />
-                @if (isInvalid('name')) {
-                  <div class="invalid-feedback">Role name is required (max 50 chars).</div>
-                }
+                <app-field-error [control]="form.controls.name" label="Role name" />
               </div>
 
               <div class="col-12">
@@ -66,9 +65,7 @@ import { ErrorAlertComponent } from '../../shared/error-alert/error-alert.compon
                   placeholder="Describe what users with this role can do..."
                   [class.is-invalid]="isInvalid('description')"
                 ></textarea>
-                @if (isInvalid('description')) {
-                  <div class="invalid-feedback">Description is required (max 250 chars).</div>
-                }
+                <app-field-error [control]="form.controls.description" label="Description" />
               </div>
             </div>
 
