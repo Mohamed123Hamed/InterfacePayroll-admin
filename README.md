@@ -30,15 +30,16 @@ src/app/
 │   ├── guards/        # authGuard, hrGuard (role-based routing)
 │   ├── interceptors/  # authInterceptor (Bearer JWT + 401 handling), httpErrorInterceptor (global RFC 7807 toast notifications)
 │   ├── models/        # Strongly-typed API & RFC 7807 ProblemDetails interfaces
-│   └── services/      # BaseResourceService<T>, AuthService, EmployeeService, UsersService, RolesService, SettingsService, ThemeService, ToastService
+│   └── services/      # BaseResourceService<T>, AuthService, EmployeeService, UsersService, RolesService, SettingsService, AuditLogService, ThemeService, ToastService
 ├── features/          # Lazy-loaded standalone route components
 │   ├── auth/          # LoginComponent
-│   ├── employees/     # EmployeeList, EmployeeForm, EmployeeDetail (with inline Audit Log section)
+│   ├── audit/         # AuditLogListComponent (system-wide audit trail with filters & pagination)
+│   ├── employees/     # EmployeeList, EmployeeForm, EmployeeDetail (with reusable AuditTimeline)
 │   ├── payroll/       # PayslipViewComponent (month picker, tax bracket breakdown, print)
-│   ├── users/         # UserList, UserForm (dedicated page + quick role assignment)
-│   ├── roles/         # RoleList (data grid), RoleForm (granular permissions)
-│   └── settings/      # SystemSettingsComponent (auto/manual employee code numbering)
-└── shared/            # NavbarComponent, PaginationComponent, ConfirmDialogComponent, ErrorAlertComponent, FieldErrorComponent, ToastContainerComponent
+│   ├── users/         # UserList, UserForm (dedicated page + quick role assignment + AuditTimeline)
+│   ├── roles/         # RoleList (data grid), RoleForm (granular permissions + AuditTimeline)
+│   └── settings/      # SystemSettingsComponent (auto/manual employee code numbering + AuditTimeline)
+└── shared/            # NavbarComponent, PaginationComponent, ConfirmDialogComponent, AuditTimelineComponent, ErrorAlertComponent, FieldErrorComponent, ToastContainerComponent
 ```
 
 - **Performance & Modern Angular 20:** Lazy-loaded feature routes, `ChangeDetectionStrategy.OnPush`, Angular Signals (`signal`, `computed`, `effect`, `viewChild`), debounced search, and server-side pagination/filtering/sorting.

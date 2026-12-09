@@ -5,6 +5,7 @@ import { RolesService } from '../../core/services/admin.service';
 import { ToastService } from '../../core/services/toast.service';
 import { parseApiError } from '../../core/services/api-error.util';
 import { ParsedApiError } from '../../core/models/api.models';
+import { AuditTimelineComponent } from '../../shared/audit-timeline/audit-timeline.component';
 import { ErrorAlertComponent } from '../../shared/error-alert/error-alert.component';
 import { FieldErrorComponent } from '../../shared/field-error/field-error.component';
 
@@ -12,7 +13,7 @@ import { FieldErrorComponent } from '../../shared/field-error/field-error.compon
   selector: 'app-role-form',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, RouterLink, ErrorAlertComponent, FieldErrorComponent],
+  imports: [ReactiveFormsModule, RouterLink, ErrorAlertComponent, FieldErrorComponent, AuditTimelineComponent],
   template: `
     <div class="mx-auto" style="max-width: 780px;">
       <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
@@ -115,6 +116,12 @@ import { FieldErrorComponent } from '../../shared/field-error/field-error.compon
           </form>
         }
       </div>
+
+      @if (roleId()) {
+        <div class="mt-4">
+          <app-audit-timeline entityName="Role" [entityId]="roleId()" title="Role Audit Log" />
+        </div>
+      }
     </div>
   `
 })
@@ -131,8 +138,7 @@ export class RoleFormComponent implements OnInit {
   readonly apiError = signal<ParsedApiError | null>(null);
   readonly allPermissions = signal<string[]>([]);
   readonly selectedPermissions = signal<string[]>([]);
-
-  private roleId: string | null = null;
+  readonly roleId = signal<string | null>(null);
 
   readonly form = this.fb.nonNullable.group({
     name: ['', [Validators.required, Validators.maxLength(50)]],
@@ -142,10 +148,11 @@ export class RoleFormComponent implements OnInit {
   ngOnInit(): void {
     this.rolesService.getAvailablePermissions().subscribe({ next: (p) => this.allPermissions.set(p) });
 
-    this.roleId = this.route.snapshot.paramMap.get('id');
-    if (this.roleId) {
+    const id = this.route.snapshot.paramMap.get('id');
+    this.roleId.set(id);
+    if (id) {
       this.isEditMode.set(true);
-      this.loadRole(this.roleId);
+      this.loadRole(id);
     }
   }
 
@@ -178,12 +185,13 @@ export class RoleFormComponent implements OnInit {
     this.apiError.set(null);
 
     const payload = { ...this.form.getRawValue(), permissions: this.selectedPermissions() };
-    const req$ = this.roleId ? this.rolesService.update(this.roleId, payload) : this.rolesService.create(payload);
+    const id = this.roleId();
+    const req$ = id ? this.rolesService.update(id, payload) : this.rolesService.create(payload);
 
     req$.subscribe({
       next: () => {
         this.saving.set(false);
-        this.toast.show(this.roleId ? 'Role updated successfully.' : 'Role created successfully.', 'success');
+        this.toast.show(id ? 'Role updated successfully.' : 'Role created successfully.', 'success');
         this.router.navigate(['/roles']);
       },
       error: (err) => {

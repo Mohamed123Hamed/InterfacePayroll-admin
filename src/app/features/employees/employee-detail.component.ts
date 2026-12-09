@@ -3,14 +3,15 @@ import { CurrencyPipe, DatePipe } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { EmployeeService } from '../../core/services/employee.service';
 import { parseApiError } from '../../core/services/api-error.util';
-import { AuditLog, Employee, ParsedApiError } from '../../core/models/api.models';
+import { Employee, ParsedApiError } from '../../core/models/api.models';
+import { AuditTimelineComponent } from '../../shared/audit-timeline/audit-timeline.component';
 import { ErrorAlertComponent } from '../../shared/error-alert/error-alert.component';
 
 @Component({
   selector: 'app-employee-detail',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CurrencyPipe, DatePipe, RouterLink, ErrorAlertComponent],
+  imports: [CurrencyPipe, DatePipe, RouterLink, ErrorAlertComponent, AuditTimelineComponent],
   template: `
     <div class="mx-auto" style="max-width: 1040px;">
       <!-- Header -->
@@ -151,63 +152,7 @@ import { ErrorAlertComponent } from '../../shared/error-alert/error-alert.compon
         </div>
 
         <!-- Audit Log Section Directly Underneath Details -->
-        <section id="audit-log" class="dark-card overflow-hidden">
-          <div class="p-3 px-4 border-bottom d-flex flex-wrap justify-content-between align-items-center gap-2" style="border-color: var(--border-subtle) !important;">
-            <div class="fw-semibold text-white d-flex align-items-center gap-2">
-              <i class="bi bi-clock-history text-primary"></i>
-              <span>Audit Log</span>
-              <span class="badge bg-dark border border-secondary text-info">{{ auditLogs().length }}</span>
-            </div>
-            <span class="small" style="color: var(--text-secondary);">Newest events first</span>
-          </div>
-
-          @if (auditLogs().length === 0) {
-            <div class="p-5 text-center" style="color: var(--text-secondary);">
-              <i class="bi bi-journal-text fs-2 d-block mb-2 opacity-50"></i>
-              No audit log entries recorded for this employee yet.
-            </div>
-          } @else {
-            <div class="table-responsive">
-              <table class="table lumina-table table-hover">
-                <thead>
-                  <tr>
-                    <th>Action</th>
-                    <th>Performed By</th>
-                    <th>Changes / Details</th>
-                    <th class="text-end">Timestamp (UTC)</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  @for (log of auditLogs(); track log.id) {
-                    <tr>
-                      <td>
-                        <span
-                          class="status-pill"
-                          [class.pill-active]="log.action === 'Created'"
-                          [class.pill-dept]="log.action === 'Updated'"
-                          [class.pill-inactive]="log.action === 'Deleted'"
-                        >
-                          <i
-                            class="bi"
-                            [class.bi-plus-circle-fill]="log.action === 'Created'"
-                            [class.bi-pencil-fill]="log.action === 'Updated'"
-                            [class.bi-trash3-fill]="log.action === 'Deleted'"
-                          ></i>
-                          {{ log.action }}
-                        </span>
-                      </td>
-                      <td class="text-light fw-medium">{{ log.performedBy }}</td>
-                      <td class="small text-light" style="max-width: 440px;">{{ log.details }}</td>
-                      <td class="text-end small" style="color: var(--text-secondary); white-space: nowrap;">
-                        {{ log.timestampUtc | date: 'medium' }}
-                      </td>
-                    </tr>
-                  }
-                </tbody>
-              </table>
-            </div>
-          }
-        </section>
+        <app-audit-timeline entityName="Employee" [entityId]="emp.id" title="Employee Audit Log" anchorId="audit-log" />
       }
     </div>
   `
@@ -217,7 +162,6 @@ export class EmployeeDetailComponent implements OnInit {
   private readonly employeeService = inject(EmployeeService);
 
   readonly employee = signal<Employee | null>(null);
-  readonly auditLogs = signal<AuditLog[]>([]);
   readonly loading = signal(false);
   readonly apiError = signal<ParsedApiError | null>(null);
 
@@ -240,27 +184,15 @@ export class EmployeeDetailComponent implements OnInit {
       next: (emp) => {
         this.employee.set(emp);
         this.loading.set(false);
-        this.loadAuditLogs(id);
+        if (this.scrollToAudit) {
+          setTimeout(() => {
+            document.getElementById('audit-log')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }, 120);
+        }
       },
       error: (err) => {
         this.loading.set(false);
         this.apiError.set(parseApiError(err));
-      }
-    });
-  }
-
-  private loadAuditLogs(id: string): void {
-    this.employeeService.getAuditLogs(id).subscribe({
-      next: (logs) => {
-        this.auditLogs.set(logs);
-        if (this.scrollToAudit) {
-          setTimeout(() => {
-            document.getElementById('audit-log')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-          }, 80);
-        }
-      },
-      error: () => {
-        // Non-blocking
       }
     });
   }

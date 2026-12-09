@@ -85,6 +85,15 @@ import { AuthService } from '../../core/services/auth.service';
                     <i class="bi bi-gear-fill"></i>
                     @if (!collapsed()) { <span>System Settings</span> }
                   </a>
+                  <a
+                    class="sidebar-nav-item"
+                    routerLink="/audit-logs"
+                    routerLinkActive="active"
+                    (click)="mobileOpen.set(false)"
+                  >
+                    <i class="bi bi-clock-history"></i>
+                    @if (!collapsed()) { <span>Audit Logs</span> }
+                  </a>
                 </nav>
               }
             </div>

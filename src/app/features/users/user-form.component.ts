@@ -5,6 +5,7 @@ import { RolesService, UsersService } from '../../core/services/admin.service';
 import { ToastService } from '../../core/services/toast.service';
 import { parseApiError } from '../../core/services/api-error.util';
 import { ParsedApiError, RoleItem } from '../../core/models/api.models';
+import { AuditTimelineComponent } from '../../shared/audit-timeline/audit-timeline.component';
 import { ErrorAlertComponent } from '../../shared/error-alert/error-alert.component';
 import { FieldErrorComponent } from '../../shared/field-error/field-error.component';
 
@@ -12,7 +13,7 @@ import { FieldErrorComponent } from '../../shared/field-error/field-error.compon
   selector: 'app-user-form',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, RouterLink, ErrorAlertComponent, FieldErrorComponent],
+  imports: [ReactiveFormsModule, RouterLink, ErrorAlertComponent, FieldErrorComponent, AuditTimelineComponent],
   template: `
     <div class="mx-auto" style="max-width: 780px;">
       <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
@@ -108,6 +109,12 @@ import { FieldErrorComponent } from '../../shared/field-error/field-error.compon
           </form>
         }
       </div>
+
+      @if (userId()) {
+        <div class="mt-4">
+          <app-audit-timeline entityName="User" [entityId]="userId()" title="User Audit Log" />
+        </div>
+      }
     </div>
   `
 })
@@ -124,8 +131,8 @@ export class UserFormComponent implements OnInit {
   readonly roles = signal<RoleItem[]>([]);
   readonly saving = signal(false);
   readonly apiError = signal<ParsedApiError | null>(null);
+  readonly userId = signal<string | null>(null);
 
-  private userId: string | null = null;
   private linkedEmployeeId: string | null = null;
 
   readonly form = this.fb.nonNullable.group({
@@ -137,14 +144,15 @@ export class UserFormComponent implements OnInit {
 
   ngOnInit(): void {
     this.rolesService.getAll().subscribe({ next: (r) => this.roles.set(r) });
-    this.userId = this.route.snapshot.paramMap.get('id');
+    const id = this.route.snapshot.paramMap.get('id');
+    this.userId.set(id);
 
-    if (this.userId) {
+    if (id) {
       this.isEditMode.set(true);
       this.form.controls.password.clearValidators();
       this.form.controls.password.addValidators([Validators.minLength(6)]);
       this.form.controls.password.updateValueAndValidity();
-      this.loadUser(this.userId);
+      this.loadUser(id);
     }
   }
 
@@ -163,8 +171,9 @@ export class UserFormComponent implements OnInit {
     this.apiError.set(null);
 
     const v = this.form.getRawValue();
-    const req$ = this.userId
-      ? this.usersService.update(this.userId, {
+    const id = this.userId();
+    const req$ = id
+      ? this.usersService.update(id, {
           fullName: v.fullName,
           email: v.email,
           role: v.role,
@@ -181,7 +190,7 @@ export class UserFormComponent implements OnInit {
     req$.subscribe({
       next: () => {
         this.saving.set(false);
-        this.toast.show(this.userId ? 'User updated successfully.' : 'User created successfully.', 'success');
+        this.toast.show(id ? 'User updated successfully.' : 'User created successfully.', 'success');
         this.router.navigate(['/users']);
       },
       error: (err) => {

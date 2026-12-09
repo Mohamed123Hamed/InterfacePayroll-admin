@@ -42,6 +42,11 @@ export const routes: Routes = [
     loadComponent: () => import('./features/settings/system-settings.component').then((m) => m.SystemSettingsComponent)
   },
   {
+    path: 'audit-logs',
+    canActivate: [hrGuard],
+    loadComponent: () => import('./features/audit/audit-log-list.component').then((m) => m.AuditLogListComponent)
+  },
+  {
     path: 'employees',
     canActivate: [hrGuard],
     loadComponent: () => import('./features/employees/employee-list.component').then((m) => m.EmployeeListComponent)

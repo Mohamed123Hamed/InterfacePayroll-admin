@@ -4,13 +4,14 @@ import { SettingsService } from '../../core/services/admin.service';
 import { ToastService } from '../../core/services/toast.service';
 import { parseApiError } from '../../core/services/api-error.util';
 import { ParsedApiError } from '../../core/models/api.models';
+import { AuditTimelineComponent } from '../../shared/audit-timeline/audit-timeline.component';
 import { ErrorAlertComponent } from '../../shared/error-alert/error-alert.component';
 
 @Component({
   selector: 'app-system-settings',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, ErrorAlertComponent],
+  imports: [ReactiveFormsModule, ErrorAlertComponent, AuditTimelineComponent],
   template: `
     <div class="mx-auto" style="max-width: 860px;">
       <div class="d-flex align-items-center gap-3 mb-4">
@@ -149,6 +150,17 @@ import { ErrorAlertComponent } from '../../shared/error-alert/error-alert.compon
           </form>
         }
       </div>
+
+      @if (settingsId()) {
+        <div class="mt-4">
+          <app-audit-timeline
+            entityName="SystemSetting"
+            [entityId]="settingsId()"
+            [refreshKey]="auditRefreshKey()"
+            title="System Settings Audit Log"
+          />
+        </div>
+      }
     </div>
   `
 })
@@ -160,6 +172,8 @@ export class SystemSettingsComponent implements OnInit {
   readonly loading = signal(false);
   readonly saving = signal(false);
   readonly apiError = signal<ParsedApiError | null>(null);
+  readonly settingsId = signal<string | null>(null);
+  readonly auditRefreshKey = signal(0);
 
   readonly form = this.fb.nonNullable.group({
     companyName: ['Interface', [Validators.required, Validators.maxLength(100)]],
@@ -174,6 +188,7 @@ export class SystemSettingsComponent implements OnInit {
     this.loading.set(true);
     this.settingsService.get().subscribe({
       next: (s) => {
+        this.settingsId.set(s.id);
         this.form.patchValue({
           companyName: s.companyName,
           defaultCurrency: s.defaultCurrency,
@@ -213,7 +228,9 @@ export class SystemSettingsComponent implements OnInit {
     this.apiError.set(null);
 
     this.settingsService.update(this.form.getRawValue()).subscribe({
-      next: () => {
+      next: (updated) => {
+        this.settingsId.set(updated.id);
+        this.auditRefreshKey.update((k) => k + 1);
         this.saving.set(false);
         this.toast.show('System settings saved successfully.', 'success');
       },

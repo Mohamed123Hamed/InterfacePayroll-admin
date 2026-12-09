@@ -57,10 +57,18 @@ export interface AuditLog {
   id: string;
   entityName: string;
   entityId: string;
-  action: 'Created' | 'Updated' | 'Deleted' | string;
+  action: 'Created' | 'Updated' | 'Deleted' | 'RoleAssigned' | 'RoleRemoved' | 'Login' | string;
   performedBy: string;
   details: string;
   timestampUtc: string;
+}
+
+export interface AuditLogQuery {
+  page: number;
+  pageSize: number;
+  entityName?: string;
+  action?: string;
+  search?: string;
 }
 
 export interface UserItem {
@@ -103,6 +111,7 @@ export interface SaveRoleRequest {
 }
 
 export interface SystemSettings {
+  id: string;
   companyName: string;
   autoGenerateEmployeeCode: boolean;
   employeeCodePrefix: string;
