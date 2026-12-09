@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
@@ -10,6 +10,7 @@ import { ErrorAlertComponent } from '../../shared/error-alert/error-alert.compon
 @Component({
   selector: 'app-login',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [ReactiveFormsModule, ErrorAlertComponent],
   template: `
     <div class="login-canvas d-flex align-items-center justify-content-center py-5 px-3 position-relative">

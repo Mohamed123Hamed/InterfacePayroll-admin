@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { EmployeeService } from '../../core/services/employee.service';
@@ -9,6 +9,7 @@ import { ErrorAlertComponent } from '../../shared/error-alert/error-alert.compon
 @Component({
   selector: 'app-employee-detail',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CurrencyPipe, DatePipe, RouterLink, ErrorAlertComponent],
   template: `
     <div class="mx-auto" style="max-width: 1020px;">

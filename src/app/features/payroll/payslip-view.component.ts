@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { CurrencyPipe, PercentPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -11,6 +11,7 @@ import { ErrorAlertComponent } from '../../shared/error-alert/error-alert.compon
 @Component({
   selector: 'app-payslip-view',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CurrencyPipe, PercentPipe, FormsModule, RouterLink, ErrorAlertComponent],
   template: `
     <div class="mx-auto" style="max-width: 980px;">

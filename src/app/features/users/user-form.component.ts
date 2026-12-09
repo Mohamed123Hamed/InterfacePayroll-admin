@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { RolesService, UsersService } from '../../core/services/admin.service';
@@ -10,6 +10,7 @@ import { ErrorAlertComponent } from '../../shared/error-alert/error-alert.compon
 @Component({
   selector: 'app-user-form',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [ReactiveFormsModule, RouterLink, ErrorAlertComponent],
   template: `
     <div class="mx-auto" style="max-width: 780px;">
