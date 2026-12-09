@@ -82,14 +82,14 @@ import { ConfirmDialogComponent } from '../../shared/confirm-dialog/confirm-dial
                   <td colspan="5" class="text-center py-5" style="color: var(--text-secondary);">No roles found.</td>
                 </tr>
               } @else {
-                @for (role of pagedRoles(); track role.id) {
+                @for (role of pagedRoles(); track role.id; let i = $index; let count = $count) {
                   <tr>
                     <td>
-                      <div class="d-flex align-items-center gap-2">
+                      <a [routerLink]="['/roles', role.id]" class="text-decoration-none">
                         <span class="status-pill" [class.pill-dept]="role.name === 'HR'" [class.pill-active]="role.name !== 'HR'">
                           <i class="bi bi-shield-check"></i>{{ role.name }}
                         </span>
-                      </div>
+                      </a>
                     </td>
                     <td class="small text-light" style="max-width: 300px;">{{ role.description }}</td>
                     <td>
@@ -115,7 +115,15 @@ import { ConfirmDialogComponent } from '../../shared/confirm-dialog/confirm-dial
                           <i class="bi" [class.bi-chevron-down]="openRowId() !== role.id" [class.bi-chevron-up]="openRowId() === role.id"></i>
                         </button>
                         @if (openRowId() === role.id) {
-                          <div class="action-dropdown-menu" style="min-width: 185px;">
+                          <div class="action-dropdown-menu" [class.drop-up]="count >= 3 && i >= count - 2" style="min-width: 195px;">
+                            <a
+                              [routerLink]="['/roles', role.id]"
+                              class="action-menu-item"
+                              (click)="openRowId.set(null)"
+                            >
+                              <i class="bi bi-eye text-info"></i>
+                              <span>View Details</span>
+                            </a>
                             <a
                               [routerLink]="['/roles', role.id, 'edit']"
                               class="action-menu-item"
@@ -123,6 +131,15 @@ import { ConfirmDialogComponent } from '../../shared/confirm-dialog/confirm-dial
                             >
                               <i class="bi bi-sliders text-primary"></i>
                               <span>Edit &amp; Permissions</span>
+                            </a>
+                            <a
+                              [routerLink]="['/roles', role.id]"
+                              [queryParams]="{ tab: 'audit' }"
+                              class="action-menu-item"
+                              (click)="openRowId.set(null)"
+                            >
+                              <i class="bi bi-clock-history text-warning"></i>
+                              <span>Audit Log</span>
                             </a>
                             <div class="action-menu-divider"></div>
                             <button

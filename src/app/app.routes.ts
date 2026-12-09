@@ -17,6 +17,11 @@ export const routes: Routes = [
     loadComponent: () => import('./features/users/user-form.component').then((m) => m.UserFormComponent)
   },
   {
+    path: 'users/:id',
+    canActivate: [hrGuard],
+    loadComponent: () => import('./features/users/user-detail.component').then((m) => m.UserDetailComponent)
+  },
+  {
     path: 'users/:id/edit',
     canActivate: [hrGuard],
     loadComponent: () => import('./features/users/user-form.component').then((m) => m.UserFormComponent)
@@ -30,6 +35,11 @@ export const routes: Routes = [
     path: 'roles/new',
     canActivate: [hrGuard],
     loadComponent: () => import('./features/roles/role-form.component').then((m) => m.RoleFormComponent)
+  },
+  {
+    path: 'roles/:id',
+    canActivate: [hrGuard],
+    loadComponent: () => import('./features/roles/role-detail.component').then((m) => m.RoleDetailComponent)
   },
   {
     path: 'roles/:id/edit',

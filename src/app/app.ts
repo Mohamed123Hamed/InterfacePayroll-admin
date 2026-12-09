@@ -102,9 +102,11 @@ export class App {
     else if (/\/employees\/[0-9a-f-]+/i.test(url)) this.currentPageTitle.set('Employee Details');
     else if (url.includes('/users/new')) this.currentPageTitle.set('Add User');
     else if (url.includes('/users/') && url.includes('/edit')) this.currentPageTitle.set('Edit User');
+    else if (/\/users\/[0-9a-f-]+/i.test(url)) this.currentPageTitle.set('User Details');
     else if (url.includes('/users')) this.currentPageTitle.set('Users');
     else if (url.includes('/roles/new')) this.currentPageTitle.set('Create Role');
     else if (url.includes('/roles/') && url.includes('/edit')) this.currentPageTitle.set('Edit Role');
+    else if (/\/roles\/[0-9a-f-]+/i.test(url)) this.currentPageTitle.set('Role Details');
     else if (url.includes('/roles')) this.currentPageTitle.set('Roles & Permissions');
     else if (url.includes('/settings')) this.currentPageTitle.set('System Settings');
     else if (url.includes('/audit-logs')) this.currentPageTitle.set('System Audit Logs');

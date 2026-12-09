@@ -128,12 +128,29 @@ import { ConfirmDialogComponent } from '../../shared/confirm-dialog/confirm-dial
                         @if (openRowId() === u.id) {
                           <div class="action-dropdown-menu" [class.drop-up]="count >= 4 && i >= count - 2" style="min-width: 205px;">
                             <a
+                              [routerLink]="['/users', u.id]"
+                              class="action-menu-item"
+                              (click)="openRowId.set(null)"
+                            >
+                              <i class="bi bi-eye text-info"></i>
+                              <span>View Details</span>
+                            </a>
+                            <a
                               [routerLink]="['/users', u.id, 'edit']"
                               class="action-menu-item"
                               (click)="openRowId.set(null)"
                             >
                               <i class="bi bi-pencil-square text-primary"></i>
                               <span>Edit User</span>
+                            </a>
+                            <a
+                              [routerLink]="['/users', u.id]"
+                              [queryParams]="{ tab: 'audit' }"
+                              class="action-menu-item"
+                              (click)="openRowId.set(null)"
+                            >
+                              <i class="bi bi-clock-history text-warning"></i>
+                              <span>Audit Log</span>
                             </a>
 
                             <div class="action-menu-divider"></div>
