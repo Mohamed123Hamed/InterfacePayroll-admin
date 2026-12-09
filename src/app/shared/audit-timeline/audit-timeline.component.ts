@@ -2,18 +2,13 @@ import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, effect, inject, input, signal } from '@angular/core';
 import { AuditLog } from '../../core/models/api.models';
 import { AuditLogService } from '../../core/services/audit-log.service';
-
-interface ParsedDiffItem {
-  field: string;
-  oldValue: string;
-  newValue: string;
-}
+import { AuditDetailsComponent } from '../audit-details/audit-details.component';
 
 @Component({
   selector: 'app-audit-timeline',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe],
+  imports: [DatePipe, AuditDetailsComponent],
   template: `
     <section [attr.id]="anchorId()" class="dark-card overflow-hidden">
       <!-- Header -->
@@ -77,27 +72,8 @@ interface ParsedDiffItem {
                     </div>
                   </div>
 
-                  <!-- Parsed Field Diffs or Clean Narrative -->
-                  @if (parseDiffs(log.details); as diffs) {
-                    @if (diffs.length > 0) {
-                      <div class="audit-diff-list">
-                        @for (diff of diffs; track diff.field + diff.newValue) {
-                          <div class="audit-diff-row">
-                            <span class="audit-diff-field">{{ diff.field }}</span>
-                            <div class="d-flex flex-wrap align-items-center gap-2">
-                              <span class="audit-diff-old">{{ diff.oldValue }}</span>
-                              <i class="bi bi-arrow-right audit-diff-arrow"></i>
-                              <span class="audit-diff-new">{{ diff.newValue }}</span>
-                            </div>
-                          </div>
-                        }
-                      </div>
-                    } @else {
-                      <p class="mb-0 small text-light" style="line-height: 1.55;">
-                        {{ log.details }}
-                      </p>
-                    }
-                  }
+                  <!-- Parsed Field Diffs, Key-Value Chips, or Clean Narrative -->
+                  <app-audit-details [details]="log.details" />
                 </div>
               </div>
             }
@@ -139,28 +115,6 @@ export class AuditTimelineComponent {
         error: () => this.loading.set(false)
       });
     });
-  }
-
-  parseDiffs(details: string): ParsedDiffItem[] {
-    if (!details || !details.includes('->')) {
-      return [];
-    }
-
-    const parts = details.split(';').map((s) => s.trim()).filter(Boolean);
-    const diffs: ParsedDiffItem[] = [];
-
-    for (const part of parts) {
-      const match = /^([^:]+):\s*(.+?)\s*->\s*(.+)$/.exec(part);
-      if (match) {
-        diffs.push({
-          field: match[1].trim(),
-          oldValue: match[2].trim().replace(/^'|'$/g, ''),
-          newValue: match[3].trim().replace(/^'|'$/g, '')
-        });
-      }
-    }
-
-    return diffs.length === parts.length ? diffs : [];
   }
 
   formatActionLabel(action: string): string {

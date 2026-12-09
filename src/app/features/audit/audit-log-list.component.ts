@@ -6,6 +6,7 @@ import { Subject, debounceTime, distinctUntilChanged } from 'rxjs';
 import { AuditLog, PagedResult, ParsedApiError } from '../../core/models/api.models';
 import { parseApiError } from '../../core/services/api-error.util';
 import { AuditLogService } from '../../core/services/audit-log.service';
+import { AuditDetailsComponent } from '../../shared/audit-details/audit-details.component';
 import { ErrorAlertComponent } from '../../shared/error-alert/error-alert.component';
 import { PaginationComponent } from '../../shared/pagination/pagination.component';
 
@@ -13,7 +14,7 @@ import { PaginationComponent } from '../../shared/pagination/pagination.componen
   selector: 'app-audit-log-list',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, DatePipe, ErrorAlertComponent, PaginationComponent],
+  imports: [FormsModule, DatePipe, ErrorAlertComponent, PaginationComponent, AuditDetailsComponent],
   template: `
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
       <div class="d-flex align-items-center gap-3">
@@ -159,7 +160,9 @@ import { PaginationComponent } from '../../shared/pagination/pagination.componen
                     </span>
                   </td>
                   <td class="small fw-medium text-light">{{ log.performedBy }}</td>
-                  <td class="small text-light" style="max-width: 480px;">{{ log.details }}</td>
+                  <td style="min-width: 320px; max-width: 520px;">
+                    <app-audit-details [details]="log.details" [compact]="true" />
+                  </td>
                 </tr>
               }
             }

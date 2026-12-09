@@ -792,6 +792,19 @@ body {
     background: #e2e8f0;
     color: #1e293b;
   }
+
+  .audit-kv-chip {
+    background: #f1f5f9;
+    border-color: #cbd5e1;
+  }
+
+  .audit-kv-key {
+    color: #64748b;
+  }
+
+  .audit-kv-val {
+    color: #0f172a;
+  }
 }
 
 /* ============================================================
@@ -933,6 +946,33 @@ body {
   border-radius: 8px;
   background: rgba(0, 0, 0, 0.22);
   border: 1px solid var(--border-subtle);
+
+  &.compact {
+    padding: 5px 10px;
+    gap: 6px;
+  }
+}
+
+.audit-kv-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border-subtle);
+  font-size: 0.74rem;
+}
+
+.audit-kv-key {
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+
+.audit-kv-val {
+  color: #93c5fd;
+  font-family: 'Consolas', 'Courier New', monospace;
+  font-weight: 600;
 }
 
 .audit-diff-field {
