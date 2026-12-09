@@ -30,15 +30,17 @@ src/app/
 │   ├── guards/        # authGuard, hrGuard (role-based routing)
 │   ├── interceptors/  # authInterceptor (Bearer JWT + 401 handling)
 │   ├── models/        # Strongly-typed API & RFC 7807 ProblemDetails interfaces
-│   └── services/      # AuthService (signals), EmployeeService, parseApiError()
-├── features/
+│   └── services/      # BaseResourceService<T>, AuthService, EmployeeService, UsersService, RolesService, SettingsService, ThemeService, ToastService
+├── features/          # Lazy-loaded standalone route components
 │   ├── auth/          # LoginComponent
-│   ├── employees/     # EmployeeListComponent (pagination, search, filters, delete modal)
-│   │                  # EmployeeFormComponent (create/edit with reactive validation)
-│   └── payroll/       # PayslipViewComponent (month picker, tax bracket breakdown, print)
-└── shared/            # NavbarComponent, ErrorAlertComponent
+│   ├── employees/     # EmployeeList, EmployeeForm, EmployeeDetail (with Audit Log tab)
+│   ├── payroll/       # PayslipViewComponent (month picker, tax bracket breakdown, print)
+│   ├── users/         # UserList, UserForm (edit + role assignment)
+│   ├── roles/         # RoleList (data grid), RoleForm (granular permissions)
+│   └── settings/      # SystemSettingsComponent (auto/manual employee code numbering)
+└── shared/            # NavbarComponent, PaginationComponent, ConfirmDialogComponent, ErrorAlertComponent, ToastContainerComponent
 ```
 
-- **Separation of Concerns:** UI components stay thin; all HTTP calls, JWT session state, and RFC 7807 error parsing live in `core/services`.
-- **Dual Validation:** Reactive forms validate all rules client-side (including custom `notFutureDateValidator`) while `ErrorAlertComponent` clearly displays server-side RFC 7807 validation and domain errors.
-- **Styling Justification:** Bootstrap 5 + Bootstrap Icons provide accessible, responsive grid, table, modal, and form-validation primitives, customized with hand-written SCSS in `src/styles.scss` (including print styles for payslips).
+- **Performance & Modern Angular 20:** Lazy-loaded feature routes, `ChangeDetectionStrategy.OnPush`, Angular Signals (`signal`, `computed`, `effect`, `viewChild`), debounced search, and server-side pagination/filtering/sorting.
+- **Separation of Concerns & Generics:** Generic `BaseResourceService<T>` for REST resources, reusable `PaginationComponent` and `ConfirmDialogComponent` across all data grids, and zero business logic inside UI components.
+- **Dark / Light Theme & Styling:** Bootstrap 5 + Bootstrap Icons customized via CSS custom properties (`src/styles.scss`) with persistent Dark/Light mode switching and print-optimized payslip layout.

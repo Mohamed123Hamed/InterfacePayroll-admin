@@ -1,5 +1,6 @@
-import { Component, ViewChild, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal, viewChild } from '@angular/core';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { filter } from 'rxjs';
 import { AuthService } from './core/services/auth.service';
 import { ThemeService } from './core/services/theme.service';
@@ -9,12 +10,13 @@ import { ToastContainerComponent } from './shared/toast/toast-container.componen
 @Component({
   selector: 'app-root',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [RouterOutlet, NavbarComponent, ToastContainerComponent],
   template: `
     <app-toast-container />
     @if (auth.isAuthenticated()) {
       <div class="app-shell">
-        <app-navbar #sidebar />
+        <app-navbar />
 
         <div class="app-main">
           <header class="app-topbar">
@@ -22,7 +24,7 @@ import { ToastContainerComponent } from './shared/toast/toast-container.componen
               <button
                 type="button"
                 class="btn btn-dark-ghost btn-sm d-lg-none"
-                (click)="sidebar.toggleMobile()"
+                (click)="sidebarRef()?.toggleMobile()"
               >
                 <i class="bi bi-list fs-5"></i>
               </button>
@@ -78,21 +80,25 @@ export class App {
   readonly auth = inject(AuthService);
   readonly theme = inject(ThemeService);
   private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
 
   readonly currentPageTitle = signal('Employees');
-  @ViewChild('sidebar') sidebar?: NavbarComponent;
+  readonly sidebarRef = viewChild(NavbarComponent);
 
   constructor() {
     this.updateTitle(this.router.url);
     this.router.events
-      .pipe(filter((e): e is NavigationEnd => e instanceof NavigationEnd))
+      .pipe(
+        filter((e): e is NavigationEnd => e instanceof NavigationEnd),
+        takeUntilDestroyed(this.destroyRef)
+      )
       .subscribe((e) => this.updateTitle(e.urlAfterRedirects));
   }
 
   private updateTitle(url: string): void {
     if (url.includes('/payslip')) this.currentPageTitle.set('Monthly Payslip');
     else if (url.includes('/employees/new')) this.currentPageTitle.set('Add Employee');
-    else if (url.includes('/edit')) this.currentPageTitle.set('Edit Employee');
+    else if (url.includes('/employees/') && url.includes('/edit')) this.currentPageTitle.set('Edit Employee');
     else if (/\/employees\/[0-9a-f-]+/i.test(url)) this.currentPageTitle.set('Employee Details');
     else if (url.includes('/users/new')) this.currentPageTitle.set('Add User');
     else if (url.includes('/users/') && url.includes('/edit')) this.currentPageTitle.set('Edit User');

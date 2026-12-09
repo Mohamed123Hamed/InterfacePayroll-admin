@@ -8,11 +8,12 @@ import { parseApiError } from '../../core/services/api-error.util';
 import { ParsedApiError, RoleItem } from '../../core/models/api.models';
 import { ErrorAlertComponent } from '../../shared/error-alert/error-alert.component';
 import { PaginationComponent } from '../../shared/pagination/pagination.component';
+import { ConfirmDialogComponent } from '../../shared/confirm-dialog/confirm-dialog.component';
 
 @Component({
   selector: 'app-role-list',
   standalone: true,
-  imports: [DatePipe, FormsModule, RouterLink, ErrorAlertComponent, PaginationComponent],
+  imports: [DatePipe, FormsModule, RouterLink, ErrorAlertComponent, PaginationComponent, ConfirmDialogComponent],
   template: `
     <div>
       <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
@@ -154,32 +155,15 @@ import { PaginationComponent } from '../../shared/pagination/pagination.componen
       </div>
     </div>
 
-    <!-- Delete Confirmation Modal -->
-    @if (roleToDelete(); as target) {
-      <div class="modal-backdrop fade show"></div>
-      <div class="modal fade show d-block" tabindex="-1">
-        <div class="modal-dialog modal-dialog-centered">
-          <div class="modal-content dark-modal-content shadow-lg">
-            <div class="modal-header border-bottom" style="border-color: var(--border-subtle) !important;">
-              <h5 class="modal-title fw-bold text-white">
-                <i class="bi bi-exclamation-triangle-fill text-danger me-2"></i>Delete Role
-              </h5>
-              <button type="button" class="btn-close btn-close-white" (click)="roleToDelete.set(null)"></button>
-            </div>
-            <div class="modal-body" style="color: var(--text-secondary);">
-              Are you sure you want to delete the role <strong class="text-white">{{ target.name }}</strong>?
-            </div>
-            <div class="modal-footer border-top" style="border-color: var(--border-subtle) !important;">
-              <button type="button" class="btn btn-dark-ghost" (click)="roleToDelete.set(null)">Cancel</button>
-              <button type="button" class="btn btn-danger" [disabled]="deleting()" (click)="executeDelete()">
-                @if (deleting()) { <span class="spinner-border spinner-border-sm me-1"></span> }
-                Delete
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-    }
+    <app-confirm-dialog
+      [open]="roleToDelete() !== null"
+      title="Delete Role"
+      [message]="'Are you sure you want to delete the role ' + (roleToDelete()?.name ?? '') + '?'"
+      confirmLabel="Delete"
+      [busy]="deleting()"
+      (confirmed)="executeDelete()"
+      (cancelled)="roleToDelete.set(null)"
+    />
   `
 })
 export class RoleListComponent implements OnInit {

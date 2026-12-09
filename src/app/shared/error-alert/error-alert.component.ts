@@ -1,9 +1,10 @@
-import { Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { ParsedApiError } from '../../core/models/api.models';
 
 @Component({
   selector: 'app-error-alert',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (error(); as err) {
       <div class="alert alert-dark-danger d-flex align-items-start gap-3 p-3 mb-4" role="alert">
