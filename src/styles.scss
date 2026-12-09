@@ -476,26 +476,29 @@ body {
   --bs-table-bg: transparent;
   --bs-table-color: var(--text-primary);
   --bs-table-border-color: var(--border-subtle);
-  --bs-table-hover-bg: rgba(255, 255, 255, 0.03);
+  --bs-table-hover-bg: rgba(99, 102, 241, 0.05);
   --bs-table-hover-color: var(--text-primary);
   margin-bottom: 0;
+  width: 100%;
 
   thead th {
     background-color: #14161b;
     color: var(--text-secondary);
-    font-size: 0.78rem;
+    font-size: 0.76rem;
     font-weight: 600;
     text-transform: uppercase;
-    letter-spacing: 0.04em;
-    padding: 14px 16px;
+    letter-spacing: 0.05em;
+    padding: 13px 16px;
     border-bottom: 1px solid var(--border-subtle);
     white-space: nowrap;
+    user-select: none;
   }
 
   tbody td {
-    padding: 14px 16px;
+    padding: 13px 16px;
     vertical-align: middle;
     border-bottom: 1px solid #20232c;
+    transition: background-color 0.12s ease;
   }
 
   tbody tr:last-child td {
@@ -767,6 +770,16 @@ body {
   .table-responsive {
     overflow-x: auto !important;
     -webkit-overflow-scrolling: touch;
+  }
+
+  .lumina-table {
+    min-width: 680px;
+
+    thead th,
+    tbody td {
+      padding: 11px 12px;
+      font-size: 0.84rem;
+    }
   }
 
   .toast-stack {
