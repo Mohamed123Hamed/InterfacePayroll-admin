@@ -5,7 +5,8 @@ import { ChangeDetectionStrategy, Component, HostListener, computed, input, outp
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div
+    <nav
+      aria-label="Table pagination"
       class="p-3 border-top d-flex flex-wrap justify-content-between align-items-center gap-3"
       style="border-color: var(--border-subtle) !important;"
     >
@@ -14,8 +15,9 @@ import { ChangeDetectionStrategy, Component, HostListener, computed, input, outp
           type="button"
           class="page-circle-btn"
           title="First Page"
-          [disabled]="page() <= 1 || loading()"
-          (click)="pageChange.emit(1)"
+          aria-label="First Page"
+          [disabled]="currentPage() <= 1 || loading()"
+          (click)="emitPage(1)"
         >
           <i class="bi bi-chevron-double-left"></i>
         </button>
@@ -23,8 +25,9 @@ import { ChangeDetectionStrategy, Component, HostListener, computed, input, outp
           type="button"
           class="page-circle-btn"
           title="Previous Page"
-          [disabled]="page() <= 1 || loading()"
-          (click)="pageChange.emit(page() - 1)"
+          aria-label="Previous Page"
+          [disabled]="currentPage() <= 1 || loading()"
+          (click)="emitPage(currentPage() - 1)"
         >
           <i class="bi bi-chevron-left"></i>
         </button>
@@ -36,9 +39,10 @@ import { ChangeDetectionStrategy, Component, HostListener, computed, input, outp
             <button
               type="button"
               class="page-circle-btn"
-              [class.active]="token === page()"
+              [class.active]="token === currentPage()"
+              [attr.aria-current]="token === currentPage() ? 'page' : null"
               [disabled]="loading()"
-              (click)="pageChange.emit(token)"
+              (click)="emitPage(token)"
             >
               {{ token }}
             </button>
@@ -49,8 +53,9 @@ import { ChangeDetectionStrategy, Component, HostListener, computed, input, outp
           type="button"
           class="page-circle-btn"
           title="Next Page"
-          [disabled]="page() >= safeTotalPages() || loading()"
-          (click)="pageChange.emit(page() + 1)"
+          aria-label="Next Page"
+          [disabled]="currentPage() >= safeTotalPages() || loading()"
+          (click)="emitPage(currentPage() + 1)"
         >
           <i class="bi bi-chevron-right"></i>
         </button>
@@ -58,8 +63,9 @@ import { ChangeDetectionStrategy, Component, HostListener, computed, input, outp
           type="button"
           class="page-circle-btn"
           title="Last Page"
-          [disabled]="page() >= safeTotalPages() || loading()"
-          (click)="pageChange.emit(safeTotalPages())"
+          aria-label="Last Page"
+          [disabled]="currentPage() >= safeTotalPages() || loading()"
+          (click)="emitPage(safeTotalPages())"
         >
           <i class="bi bi-chevron-double-right"></i>
         </button>
@@ -70,6 +76,7 @@ import { ChangeDetectionStrategy, Component, HostListener, computed, input, outp
           } @else {
             Showing <strong class="text-white">{{ rangeStart() }}&ndash;{{ rangeEnd() }}</strong> of
             <strong class="text-white">{{ totalCount() }}</strong>
+            <span class="ms-1" style="color: var(--text-muted);">(Page {{ currentPage() }} / {{ safeTotalPages() }})</span>
           }
         </span>
       </div>
@@ -82,11 +89,11 @@ import { ChangeDetectionStrategy, Component, HostListener, computed, input, outp
           (click)="menuOpen.set(!menuOpen())"
         >
           <span>Page Size: {{ pageSize() }}</span>
-          <i class="bi bi-chevron-down" style="font-size: 0.72rem;"></i>
+          <i class="bi" [class.bi-chevron-down]="!menuOpen()" [class.bi-chevron-up]="menuOpen()" style="font-size: 0.72rem;"></i>
         </button>
 
         @if (menuOpen()) {
-          <div class="action-dropdown-menu" style="min-width: 135px; bottom: calc(100% + 6px); top: auto;">
+          <div class="action-dropdown-menu drop-up" style="min-width: 135px;">
             @for (size of pageSizes(); track size) {
               <button
                 type="button"
@@ -102,7 +109,7 @@ import { ChangeDetectionStrategy, Component, HostListener, computed, input, outp
           </div>
         }
       </div>
-    </div>
+    </nav>
   `
 })
 export class PaginationComponent {
@@ -119,18 +126,19 @@ export class PaginationComponent {
   readonly menuOpen = signal(false);
 
   readonly safeTotalPages = computed(() => Math.max(1, this.totalPages()));
+  readonly currentPage = computed(() => Math.min(Math.max(1, this.page()), this.safeTotalPages()));
 
   readonly rangeStart = computed(() =>
-    this.totalCount() === 0 ? 0 : (this.page() - 1) * this.pageSize() + 1
+    this.totalCount() === 0 ? 0 : (this.currentPage() - 1) * this.pageSize() + 1
   );
 
   readonly rangeEnd = computed(() =>
-    Math.min(this.page() * this.pageSize(), this.totalCount())
+    Math.min(this.currentPage() * this.pageSize(), this.totalCount())
   );
 
   readonly visiblePages = computed<(number | '...')[]>(() => {
     const total = this.safeTotalPages();
-    const current = this.page();
+    const current = this.currentPage();
 
     if (total <= 7) {
       return Array.from({ length: total }, (_, i) => i + 1);
@@ -151,6 +159,13 @@ export class PaginationComponent {
   @HostListener('document:click')
   closeMenu(): void {
     this.menuOpen.set(false);
+  }
+
+  emitPage(target: number): void {
+    const clamped = Math.min(Math.max(1, target), this.safeTotalPages());
+    if (clamped !== this.currentPage()) {
+      this.pageChange.emit(clamped);
+    }
   }
 
   selectPageSize(size: number): void {
