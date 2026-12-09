@@ -7,7 +7,7 @@ import { AuditLog, AuditLogQuery, PagedResult } from '../models/api.models';
 @Injectable({ providedIn: 'root' })
 export class AuditLogService {
   private readonly http = inject(HttpClient);
-  private readonly baseUrl = `${environment.apiBaseUrl}/api/audit-logs`;
+  private readonly baseUrl = `${environment.apiBaseUrl}/audit-logs`;
 
   getAll(query: AuditLogQuery): Observable<PagedResult<AuditLog>> {
     let params = new HttpParams()
