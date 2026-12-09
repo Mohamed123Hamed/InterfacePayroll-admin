@@ -282,7 +282,7 @@ type SortField = 'fullName' | 'hireDate' | 'baseMonthlySalary';
                   </td>
                 </tr>
               } @else {
-                @for (emp of pagedResult()?.items ?? []; track emp.id) {
+                @for (emp of pagedResult()?.items ?? []; track emp.id; let i = $index; let count = $count) {
                   <tr>
                     <td>
                       <div class="d-flex align-items-center gap-3">
@@ -329,7 +329,7 @@ type SortField = 'fullName' | 'hireDate' | 'baseMonthlySalary';
                         </button>
 
                         @if (openActionRowId() === emp.id) {
-                          <div class="action-dropdown-menu">
+                          <div class="action-dropdown-menu" [class.drop-up]="count >= 4 && i >= count - 2">
                             <a
                               [routerLink]="['/employees', emp.id]"
                               class="action-menu-item"

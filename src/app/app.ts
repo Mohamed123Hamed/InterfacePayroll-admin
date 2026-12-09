@@ -31,7 +31,7 @@ import { ToastContainerComponent } from './shared/toast/toast-container.componen
               <div class="d-flex align-items-center gap-2 small" style="color: var(--text-secondary);">
                 <i class="bi bi-house-door"></i>
                 <span>/</span>
-                <span>Interface HR</span>
+                <span>{{ auth.isHr() ? 'Interface HR' : 'Employee Portal' }}</span>
                 <span>/</span>
                 <span class="text-white fw-medium">{{ currentPageTitle() }}</span>
               </div>

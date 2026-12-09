@@ -23,7 +23,7 @@ import { AuthService } from '../../core/services/auth.service';
             @if (!collapsed()) {
               <div class="lh-1">
                 <div class="fw-bold" style="font-size: 1rem;">Interface</div>
-                <div style="font-size: 0.7rem; color: #94a3b8;">Payroll Admin</div>
+                <div style="font-size: 0.7rem; color: var(--text-secondary);">{{ auth.isHr() ? 'Payroll Admin' : 'Employee Portal' }}</div>
               </div>
             }
           </a>

@@ -134,6 +134,22 @@
     border-color: rgba(245, 158, 11, 0.35);
   }
 
+  .btn-dark-ghost {
+    background-color: #ffffff;
+    border-color: #cbd5e1;
+    color: #0f172a;
+
+    &:hover {
+      background-color: #f1f5f9;
+      border-color: #94a3b8;
+      color: #0f172a;
+    }
+  }
+
+  .form-label {
+    color: #334155;
+  }
+
   .btn-emerald-soft {
     background-color: rgba(16, 185, 129, 0.12);
     border-color: rgba(16, 185, 129, 0.35);
@@ -401,9 +417,9 @@ body {
 }
 
 .form-label {
-  color: #cbd5e1;
+  color: var(--text-secondary);
   font-size: 0.85rem;
-  font-weight: 500;
+  font-weight: 600;
 }
 
 .input-group-text {
@@ -573,6 +589,11 @@ body {
   box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
   z-index: 1050;
   animation: dropdownFade 0.14s ease-out;
+
+  &.drop-up {
+    top: auto;
+    bottom: calc(100% + 6px);
+  }
 }
 
 @keyframes dropdownFade {

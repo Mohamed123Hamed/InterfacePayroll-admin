@@ -80,19 +80,19 @@ import { ErrorAlertComponent } from '../../shared/error-alert/error-alert.compon
         <div class="d-grid gap-2">
           <button
             type="button"
-            class="btn btn-dark-ghost btn-sm text-start d-flex justify-content-between align-items-center py-2 px-3"
+            class="btn btn-dark-ghost btn-sm text-start d-flex justify-content-between align-items-center gap-2 py-2 px-3"
             (click)="fillDemo('hr@interface.com', 'Hr@123456')"
           >
-            <span><strong class="text-white">HR Admin:</strong> <span style="color:#94a3b8;">hr&#64;interface.com</span></span>
-            <span class="status-pill pill-dept py-0 px-2" style="font-size: 0.72rem;">Full Access</span>
+            <span class="text-truncate"><strong class="text-white">HR Admin:</strong>&nbsp;<span style="color: var(--text-secondary);">hr&#64;interface.com</span></span>
+            <span class="status-pill pill-dept py-0 px-2 flex-shrink-0" style="font-size: 0.72rem;">Full Access</span>
           </button>
           <button
             type="button"
-            class="btn btn-dark-ghost btn-sm text-start d-flex justify-content-between align-items-center py-2 px-3"
+            class="btn btn-dark-ghost btn-sm text-start d-flex justify-content-between align-items-center gap-2 py-2 px-3"
             (click)="fillDemo('sara.ahmed@interface.com', 'Emp@123456')"
           >
-            <span><strong class="text-white">Employee:</strong> <span style="color:#94a3b8;">sara.ahmed&#64;interface.com</span></span>
-            <span class="status-pill pill-active py-0 px-2" style="font-size: 0.72rem;">Own Payslip</span>
+            <span class="text-truncate"><strong class="text-white">Employee:</strong>&nbsp;<span style="color: var(--text-secondary);">sara.ahmed&#64;interface.com</span></span>
+            <span class="status-pill pill-active py-0 px-2 flex-shrink-0" style="font-size: 0.72rem;">Own Payslip</span>
           </button>
         </div>
       </div>

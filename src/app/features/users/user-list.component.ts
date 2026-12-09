@@ -93,7 +93,7 @@ import { ConfirmDialogComponent } from '../../shared/confirm-dialog/confirm-dial
                   <td colspan="5" class="text-center py-5" style="color: var(--text-secondary);">No users found.</td>
                 </tr>
               } @else {
-                @for (u of pagedResult()?.items ?? []; track u.id) {
+                @for (u of pagedResult()?.items ?? []; track u.id; let i = $index; let count = $count) {
                   <tr>
                     <td>
                       <div class="d-flex align-items-center gap-3">
@@ -126,7 +126,7 @@ import { ConfirmDialogComponent } from '../../shared/confirm-dialog/confirm-dial
                           <i class="bi" [class.bi-chevron-down]="openRowId() !== u.id" [class.bi-chevron-up]="openRowId() === u.id"></i>
                         </button>
                         @if (openRowId() === u.id) {
-                          <div class="action-dropdown-menu" style="min-width: 205px;">
+                          <div class="action-dropdown-menu" [class.drop-up]="count >= 4 && i >= count - 2" style="min-width: 205px;">
                             <a
                               [routerLink]="['/users', u.id, 'edit']"
                               class="action-menu-item"
